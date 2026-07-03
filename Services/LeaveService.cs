@@ -218,7 +218,11 @@ namespace HRMS.Services
         /// <param name="model">The leave policy model to create.</param>
         public async Task CreatePolicy(LeavePolicy model)
         {
-            // Business logic for annual leave carry-forward settings
+            var exists = _context.LeavePolicies.Any(p => p.Leave_Type_Id == model.Leave_Type_Id);
+            if (exists)
+            {
+                throw new Exception("This leave type policy already exists.");
+            }
             if (model.Leave_Type_Id == 1)
             {
                 model.Carry_Duration = 1;

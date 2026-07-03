@@ -2,36 +2,44 @@
 @{
     ViewData["Title"] = "Leave Setup";
 }
-<div class="container-fluid p-5">
+<div class="p-4 w-100">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="h3 fw-bold">Leave Rules</h1>
+        <h1 class="fs-4 fw-bold m-0">Leave Rules</h1>
         <label class="btn btn-primary px-4 shadow-sm" data-bs-toggle="modal" data-bs-target="#leaveModal">Create Leave Rules</label>
     </div>
-    <div class="bg-white border rounded shadow-sm">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
+    <div class="bg-white border border-light-subtle rounded-3 shadow-sm overflow-hidden m-1">
+        <table class="table table-hover align-middle mb-0 text-start">
+            <thead class="custom-table-thead border-bottom border-light-subtle">
                 <tr>
-                    <th class="px-4 py-3">Leave Type</th>
-                    <th class="px-4 py-3">Total Available Days</th>
+                    <th class="px-4 py-3 border-bottom-0">Leave Type</th>
+                    <th class="px-4 py-3 border-bottom-0">Total Available Days</th>
                 </tr>
             </thead>
-            <tbody>
-                @if (Model.LeavePolicies != null)
+            <tbody class="custom-table-tbody">
+                @if (Model.LeavePolicies != null && Model.LeavePolicies.Any())
                 {
                     @foreach (var item in Model.LeavePolicies)
                     {
-                        <tr>
+                        <tr class="border-bottom border-light-subtle">
                             <td class="px-4 py-3">@item.LeaveType?.Leave_Name</td>
                             <td class="px-4 py-3">@item.Total_Days</td>
                         </tr>
                     }
                 }
+                else
+                {
+                    <tr>
+                        <td colspan="2" class="px-4 py-3 text-center text-muted">
+                            No Leave Rules Available. Click
+                            <button type="button" class="btn btn-link p-0 text-primary text-decoration-none fw-bold" data-bs-toggle="modal" data-bs-target="#leaveModal"> Create Leave Rules </button> to add data.
+                        </td>
+                    </tr>
+                }
             </tbody>
-
         </table>
     </div>
 </div>
 <partial name="_LeaveSetupModal" model="Model" />
 @section Scripts {
-    <script src="~/js/modules/leaveSetup.js"></script>
+    <script src="~/js/modules/leaveSetup.js" asp-append-version="true"></script>
 }

@@ -24,45 +24,38 @@ namespace HRMS.Services
         /// <param name="email">The user email address.</param>
         /// <param name="password">The plain text password entered by the user.</param>
         /// <returns>A tuple with success status, display messages, first-login flag, and user metadata details.</returns>
-        public async Task<(bool Success, string Message, bool IsFirstLogin, int AccountId, string Email, string RoleName, string User_Name)> ValidateLoginAsync(string email, string password)
+        public async Task<(bool Success, string Message, bool IsFirstLogin, int AccountId, int UserId, string Email, string RoleName, string User_Name)> ValidateLoginAsync(string email, string password)
         {
-            var account = await _context.Set<UserAccount>()
-                .Include(u => u.Role).Include(u => u.User)
-                .FirstOrDefaultAsync(u => u.Email == email);
+            var account = await _context.Set<UserAccount>().Include(u => u.Role).Include(u => u.User).FirstOrDefaultAsync(u => u.Email == email);
             if (account == null)
             {
-                return (false, "Invalid email or password.", false, 0, "", "", "");
+                return (false, "Invalid email or password.", false, 0, 0, "", "", "");
             }
-
             string dbRole = account.Role?.Role_Name ?? "Employee";
-
             if (!dbRole.Equals(UserRole.Admin.ToString(), StringComparison.OrdinalIgnoreCase))
             {
                 if (account.User == null || !account.User.Is_Active)
                 {
-                    return (false, "This account has been deactivated.", false, 0,"", "", "");
+                    return (false, "This account has been deactivated.", false, 0, 0, "", "", "");
                 }
             }
 
             string displayName = account.User?.User_Name ?? "Admin";
-
             bool isPasswordValid;
-
             try
             {
                 isPasswordValid = BCrypt.Net.BCrypt.Verify(password, account.Password_Hash);
             }
             catch
             {
-                return (false, "Invalid email or password.", false, 0, "", "", "");
+                return (false, "Invalid email or password.", false, 0, 0, "", "", "");
             }
-
             if (!isPasswordValid)
             {
-                return (false, "Invalid email or password.", false, 0, "", "", "");
+                return (false, "Invalid email or password.", false, 0, 0, "", "", "");
             }
 
-            return (true, "Login successful!", account.Is_First_Login, account.Account_Id, account.Email, dbRole, displayName);
+            return (true, "Login successful!", account.Is_First_Login, account.Account_Id, account.User_Id ?? 0, account.Email, dbRole, displayName);
         }
         #endregion
 

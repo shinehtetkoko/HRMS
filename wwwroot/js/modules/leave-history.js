@@ -4,15 +4,13 @@
  *
  * @returns {void}
  */
-function openApplyLeaveModal(){
+function openApplyLeaveModal() {
     const form = document.getElementById("leaveForm");
-    if (form)
-    {
+    if (form) {
         form.reset();
     }
     const fileText = document.getElementById("applySelectedFile");
-    if (fileText)
-    {
+    if (fileText) {
         fileText.innerText = "No file chosen";
         fileText.classList.remove("text-primary");
         fileText.classList.add("text-secondary");
@@ -29,16 +27,13 @@ function openApplyLeaveModal(){
  */
 function showApplyFileName(input) {
     var fileLabel = $('#applySelectedFile');
-    if (input.files && input.files.length > 0)
-    {
-        if (input.files[0].size > 5 * 1024 * 1024)
-        {
+    if (input.files && input.files.length > 0) {
+        if (input.files[0].size > 5 * 1024 * 1024) {
             alert("File size must be less than 5MB.");
             input.value = '';
             fileLabel.text("No file chosen");
         }
-        else
-        {
+        else {
             fileLabel.text(input.files[0].name);
         }
     }
@@ -56,35 +51,23 @@ function showApplyFileName(input) {
 function validateStartDate() {
     let startDateInput = document.getElementById('startDate');
     let errorSpan = document.getElementById('startDateError');
-    if (!startDateInput.value)
-    {
+    if (!startDateInput.value) {
         return;
     }
-    // Extract year, month, and day from the selected date
     let [year, month, day] = startDateInput.value.split('-').map(Number);
-
-    // Create a local date object to avoid timezone-related issues
     let selectedDate = new Date(year, month - 1, day);
-
-    // Get today's date in local time
     let today = new Date();
     today.setHours(0, 0, 0, 0);
-    if (selectedDate < today)
-    {
-        // Display validation error for past dates
+    if (selectedDate < today) {
         errorSpan.textContent = "Please select a date from today onwards.";
         errorSpan.style.display = 'block';
         startDateInput.value = "";
         startDateInput.classList.add('is-invalid');
         return false;
     }
-    else
-    {
-        // Clear validation error
+    else {
         errorSpan.style.display = 'none';
         startDateInput.classList.remove('is-invalid');
-
-        // Update the minimum selectable end date
         document.getElementById('endDate').min = startDateInput.value;
         calculateDays();
         return true;
@@ -100,27 +83,22 @@ function calculateDays() {
     const endValue = document.getElementById('endDate').value;
     const totalDaysInput = document.getElementById('totalDays');
     const endDateError = document.getElementById('endDateError');
-    if (startValue && endValue)
-    {
+    if (startValue && endValue) {
         const startDate = new Date(startValue);
         const endDate = new Date(endValue);
         const diffTime = endDate - startDate;
         const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
-        if (diffDays >= 1)
-        {
+        if (diffDays >= 1) {
             totalDaysInput.value = diffDays;
             totalDaysInput.classList.remove('is-invalid');
-            if (endDateError)
-            {
+            if (endDateError) {
                 endDateError.style.display = 'none';
             }
         }
-        else
-        {
+        else {
             totalDaysInput.value = "";
             document.getElementById('endDate').value = "";
-            if (endDateError)
-            {
+            if (endDateError) {
                 endDateError.innerText = "End date must be after start date.";
                 endDateError.style.display = 'block';
             }
@@ -128,10 +106,8 @@ function calculateDays() {
     }
     const selectedTypeId = document.getElementById('leaveTypeId').value;
     const totalDays = parseInt(totalDaysInput.value);
-    // Retrieve the selected leave policy
     const policy = policies.find(p => p.leave_Type_Id == selectedTypeId);
-    if (policy && totalDays > policy.max_Days)
-    {
+    if (policy && totalDays > policy.max_Days) {
         totalDaysInput.value = "";
     }
 }
@@ -147,8 +123,7 @@ function checkBalance(requestedDays) {
     const userBalances = JSON.parse(jsonString);
     const selectedTypeId = document.getElementById('leaveTypeId').value;
     const balanceRecord = userBalances.find(b => b.leave_Type_Id == selectedTypeId);
-    if (balanceRecord && requestedDays > balanceRecord.remaining_Days)
-    {
+    if (balanceRecord && requestedDays > balanceRecord.remaining_Days) {
         alert("Insufficient balance! You have only " + balanceRecord.remaining_Days + " days.");
         return false;
     }
@@ -164,17 +139,52 @@ function checkLeavePolicy() {
     const totalDaysInput = document.getElementById("modalTotalDays");
     const selectedTypeId = leaveTypeElement.value;
     const totalDays = parseInt(totalDaysInput.value);
-    // Ensure required fields are available before validation
-    if (!leaveTypeElement || !totalDaysInput.value)
-    {
+    if (!leaveTypeElement || !totalDaysInput.value) {
         return;
     }
-    // Retrieve the selected leave policy
     const policy = policies.find(p => p.leave_Type_Id == selectedTypeId);
-    if (policy && totalDays > policy.max_Days)
-    {
+    if (policy && totalDays > policy.max_Days) {
         alert("Maximum leave duration is " + policy.max_Days + " days.");
-        totalDaysInput.value = "";  // Clear the invalid leave duration value
+        totalDaysInput.value = "";
+    }
+}
+
+/**
+ * Validate Leave Request
+ *
+ * @returns {void}
+ */
+function checkReasonLength(textarea) {
+    const errorSpan = document.getElementById('reasonError');
+    const length = textarea.value.length;
+
+    // 20 characters aouk nge yin ya mal, 500 kyaw yin ya mal
+    if (length > 0 && (length < 20 || length > 500)) {
+        errorSpan.style.display = 'block';
+        textarea.classList.add('is-invalid');
+    } else {
+        errorSpan.style.display = 'none';
+        textarea.classList.remove('is-invalid');
+    }
+}
+/**
+ * Validate Word Count
+ *
+ * @returns {void}
+ */
+function updateCharCount(textarea) {
+    const display = document.getElementById('applyCharCount');
+    const errorSpan = document.getElementById('reasonError');
+    const textWithoutSpaces = textarea.value.replace(/\s/g, '');
+    const length = textWithoutSpaces.length;
+    display.innerText = length;
+    if (length > 0 && (length < 20 || length > 500)) {
+        errorSpan.style.display = 'block';
+        textarea.classList.add('is-invalid');
+    }
+    else {
+        errorSpan.style.display = 'none';
+        textarea.classList.remove('is-invalid');
     }
 }
 /**
@@ -188,13 +198,11 @@ $(document).ready(function () {
     $('#leaveTypeId').on('change', function () {
         var selectedText = $("#leaveTypeId option:selected").text().trim().toUpperCase();
         var attachmentWrapper = $('#Attachment').closest('div');
-        if (selectedText === 'MEDICAL')
-        {
+        if (selectedText === 'MEDICAL') {
             attachmentWrapper.css('pointer-events', 'auto').css('opacity', '1');
             $('#Attachment').prop('required', true);
         }
-        else
-        {
+        else {
             attachmentWrapper.css('pointer-events', 'none').css('opacity', '0.5');
             $('#Attachment').val('');
             $('#Attachment').prop('required', false);
@@ -212,26 +220,33 @@ $(document).ready(function () {
 function handleFormSubmission() {
     let form = document.getElementById('leaveForm');
     let feedback = document.getElementById('formFeedback');
-    let formData = new FormData(form);
-    fetch('/Leave/Apply', { method: 'POST', body: formData }).then(response => response.json()).then(data => {
+    let reasonField = form.querySelector('textarea[name="Reason"]');
+    let lengthWithoutSpaces = reasonField.value.replace(/\s/g, '').length;
+
+    if (lengthWithoutSpaces < 20 || lengthWithoutSpaces > 500) {
         feedback.style.display = 'block';
-        if (data.success)
-        {
-            feedback.className = "mt-3 p-2 text-center rounded-2 bg-success text-white";
-            feedback.innerText = data.message;
-            setTimeout(() =>
-            {
-                $('#leaveModal').modal('hide');
-                form.reset();
-                feedback.style.display = 'none';
-            }, 1000);
-        }
-        else
-        {
-            feedback.className = "mt-3 p-2 text-center rounded-2 bg-danger text-white";
-            feedback.innerText = "Error: " + data.message;
-        }
-    })
+        feedback.className = "mt-3 p-2 text-center rounded-2 bg-danger text-white";
+        feedback.innerText = "Error: Reason must be at least 20 characters (excluding spaces).";
+        return;
+    }
+    let formData = new FormData(form);
+    fetch('/Leave/Apply', { method: 'POST', body: formData })
+        .then(response => response.json())
+        .then(data => {
+            feedback.style.display = 'block';
+            if (data.success) {
+                feedback.className = "mt-3 p-2 text-center rounded-2 bg-success text-white";
+                feedback.innerText = data.message;
+                setTimeout(() => {
+                    $('#leaveModal').modal('hide');
+                    form.reset();
+                    feedback.style.display = 'none';
+                }, 1000);
+            } else {
+                feedback.className = "mt-3 p-2 text-center rounded-2 bg-danger text-white";
+                feedback.innerText = "Error: " + data.message;
+            }
+        })
         .catch(error => {
             feedback.style.display = 'block';
             feedback.className = "mt-3 p-2 text-center rounded-2 bg-danger text-white";
@@ -250,23 +265,16 @@ let currentPage = 1;
  * @returns {void}
  */
 document.addEventListener("DOMContentLoaded", function () {
-    // Load the first page of leave history data on page initialization
     loadData(1);
-    // Handle filter button click event
     document.getElementById('filterBtn').addEventListener('click', function () {
-        // Reset pagination and load filtered data from page 1
         currentPage = 1;
         loadData(currentPage);
     });
-    // Handle reset button click event
     document.getElementById('resetBtn').addEventListener('click', function () {
-        // Restore the default month selection
         const defaultMonth = document.getElementById('dataContainer')?.getAttribute('data-default-month');
-        if (defaultMonth)
-        {
+        if (defaultMonth) {
             document.getElementById('monthSelect').value = defaultMonth;
         }
-        // Reload data while preserving the current page number
         loadData(currentPage);
     });
 });
@@ -278,33 +286,24 @@ document.addEventListener("DOMContentLoaded", function () {
  * @returns {void}
  */
 window.loadData = function (page) {
-    // Retrieve filter and display elements
     const monthSelect = document.getElementById('monthSelect');
     const yearSelect = document.getElementById('yearSelect');
     const resultText = document.getElementById('resultText');
     const monthValue = monthSelect.value;
     const monthText = monthSelect.options[monthSelect.selectedIndex].text;
     const yearText = yearSelect.getAttribute('data-current-year');
-    // Request filtered leave history data from the server
     fetch(`/Leave/GetFilteredHistory?month=${monthValue}&year=${yearText}&page=${page}`).then(response => {
-        if (!response.ok)
-        {
+        if (!response.ok) {
             throw new Error('Network response was not ok');
         }
         return response.json();
     })
         .then(data => {
-            if (data && data.items)
-            {
-                // Store the current page number
+            if (data && data.items) {
                 currentPage = data.currentPage;
-                // Render leave history records in the table
                 renderTable(data.items);
-                // Generate pagination controls
                 renderPagination(data.totalPages, data.currentPage);
-                // Update record count summary text
                 updateResultText(data.totalCount, data.currentPage);
-                // Update selected month and year display
                 if (resultText) {
                     const displayMonth = (monthValue === "") ? "All Months" : monthText;
                     resultText.innerText = `${displayMonth} ${yearText}`;
@@ -313,10 +312,8 @@ window.loadData = function (page) {
         })
         .catch(err => {
             console.error("Fetch Error:", err);
-            // Display an error message if data loading fails
             const tbody = document.getElementById('leaveTableBody');
-            if (tbody)
-            {
+            if (tbody) {
                 tbody.innerHTML = '<tr><td colspan="8" class="text-center">Error loading data.</td></tr>';
             }
         });
@@ -329,22 +326,28 @@ window.loadData = function (page) {
  * @returns {void}
  */
 function renderTable(items) {
-    // Get the table body element
     const tbody = document.getElementById('leaveTableBody');
-    if (!tbody)
-    {
+    if (!tbody) {
         return;
     }
     tbody.innerHTML = '';
+    if (!items || items.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="8" class="text-center py-4 text-muted">
+                    No leave records found for selected period.
+                </td>
+            </tr>
+        `;
+        return;
+    }
     items.forEach(item => {
         const start = new Date(item.startDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit' });
         const end = new Date(item.endDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit' });
-        // Create the default View action button
         let actionButtons = `
             <label class="text-primary fw-medium" style="cursor: pointer;" onclick="openLeaveModal('view', '${item.leaveRequestId}', '${item.employeeId}', '${item.employeeName}', '${item.leaveType}', '${item.startDate}', '${item.endDate}', '${item.totalDays}', '${item.reason}', '${item.attachment || ''}')"> 
             View
             </label>`;
-        // Display Update and Delete actions only for pending requests
         if (item.status === 'Pending') {
             actionButtons += `
                 <span class="text-black-50 mx-2">|</span>
@@ -357,7 +360,6 @@ function renderTable(items) {
                 </label>
             `;
         }
-        // Append a new leave history row to the table
         tbody.innerHTML += `
                 <tr class="border-bottom">
                 <td class="py-3 px-4 fw-medium">${item.employeeId}</td>
@@ -383,20 +385,39 @@ function renderTable(items) {
  * @returns {void}
  */
 function renderPagination(totalPages, currentPage) {
-    // Get the pagination container element
     const paginationUl = document.getElementById('paginationControls');
-    if (!paginationUl)
-    {
-        return;
+    if (!paginationUl) return;
+
+    paginationUl.innerHTML = "";
+
+    if (totalPages === 0) {
+        totalPages = 1; currentPage = 1;
     }
-    paginationUl.innerHTML = '';
-    // Render the Previous page button
-    paginationUl.innerHTML += `<li class="page-item ${currentPage === 1 ? 'disabled' : ''}"><a class="page-link" href="#" onclick="event.preventDefault(); loadData(${currentPage - 1})">Previous</a></li>`;
+
+    const btnClasses = "page-link";
+
+    paginationUl.innerHTML += `
+    <li class="page-item ${currentPage === 1 ? 'is-disabled' : ''}">
+        <a class="page-link prev-btn ${currentPage === 1 ? 'is-disabled' : ''}" href="#" onclick="event.preventDefault(); loadData(${currentPage - 1})">Previous</a>
+    </li>
+`;
+
     for (let i = 1; i <= totalPages; i++) {
-        paginationUl.innerHTML += `<li class="page-item ${i === currentPage ? 'active' : ''}"> <a class="page-link" href="#" onclick="event.preventDefault(); loadData(${i})">${i}</a></li>`;
+        paginationUl.innerHTML += `
+            <li class="page-item ${i === currentPage ? 'active' : ''}">
+                <a class="page-link" href="#" onclick="event.preventDefault(); loadData(${i})"> ${i}</a>
+            </li>
+        `;
     }
-    paginationUl.innerHTML += `<li class="page-item ${currentPage === totalPages ? 'disabled' : ''}"> <a class="page-link" href="#" onclick="event.preventDefault(); loadData(${currentPage + 1})">Next</a></li>`;
+
+    paginationUl.innerHTML += `
+    <li class="page-item ${currentPage === totalPages ? 'is-disabled' : ''}">
+        <a class="page-link next-btn ${currentPage === totalPages ? 'is-disabled' : ''}" href="#" onclick="event.preventDefault(); loadData(${currentPage + 1})">Next
+        </a>
+    </li>
+`;
 }
+
 /**
  * Returns the appropriate CSS badge class based on
  * the leave request status.
@@ -405,16 +426,13 @@ function renderPagination(totalPages, currentPage) {
  * @returns {string} CSS class name used for badge styling.
  */
 function getBadgeClass(status) {
-    if (status === "Pending")
-    {
+    if (status === "Pending") {
         return "custom-badge badge-pending-bright";
     }
-    if (status === "Approved")
-    {
+    if (status === "Approved") {
         return "custom-badge badge-approved-bright";
     }
-    if (status === "Rejected")
-    {
+    if (status === "Rejected") {
         return "custom-badge badge-rejected-bright";
     }
     return "bg-secondary-subtle text-secondary";
@@ -429,21 +447,18 @@ function getBadgeClass(status) {
  */
 function updateResultText(totalCount, currentPage) {
     const resultText = document.getElementById('resultTextnew');
-    if (!resultText)
-    {
+    if (!resultText) {
         console.error("resultText element not found");
         return;
     }
     const pageSize = 10;
-    if (totalCount === 0)
-    {
-        resultTextnew.innerText = "Showing 0 records";
+    if (totalCount === 0) {
+        resultTextnew.innerText = "Showing page 1 of 1 (0 records)";
     }
-    else
-    {
+    else {
         const start = (currentPage - 1) * pageSize + 1;
         const end = Math.min(currentPage * pageSize, totalCount);
-        resultTextnew.innerText = `Showing ${start} to ${end} of ${totalCount} records`;
+        resultTextnew.innerText = `Showing ${start} to ${end} of (${totalCount} records)`;
     }
 }
 //--------------------End Leave History--------------------//
@@ -465,8 +480,7 @@ fetch('/Leave/GetLeavePolicies').then(res => res.json()).then(data => { policies
  */
 function populateLeaveTypes() {
     const leaveSelect = document.getElementById("modalLeaveType");
-    if (!leaveSelect)
-    {
+    if (!leaveSelect) {
         return;
     }
     leaveSelect.innerHTML = '<option value="">Please select a leave type</option>';
@@ -475,8 +489,7 @@ function populateLeaveTypes() {
         const leaveId = policy.leave_Type_Id;
         const leaveName = policy.leaveType ? policy.leaveType.leave_Name : "Unknown";
         const isOutOfBalance = policy.balance <= 0;
-        if (!seenIds.has(leaveId))
-        {
+        if (!seenIds.has(leaveId)) {
             const option = document.createElement("option");
             option.value = isOutOfBalance ? "" : leaveId;
             option.disabled = isOutOfBalance;
@@ -500,47 +513,37 @@ function checkMedicalAttachmentRequirement(mode) {
     const attachmentContainer = document.getElementById("fileUploadContainer");
     const fileInput = document.getElementById("modalAttachmentFile");
     const fileNameDisplay = document.getElementById("modalSelectedFile");
-    if (mode !== 'update' || !attachmentContainer)
-    {
-        if (attachmentContainer)
-        {
+    if (mode !== 'update' || !attachmentContainer) {
+        if (attachmentContainer) {
             attachmentContainer.style.setProperty('display', 'none', 'important');
         }
-        if (fileInput)
-        {
+        if (fileInput) {
             fileInput.required = false;
         }
         return;
     }
-    if (!leaveTypeSelect)
-    {
+    if (!leaveTypeSelect) {
         return;
     }
     const selectedText = leaveTypeSelect.options[leaveTypeSelect.selectedIndex].text.toLowerCase();
-    if (selectedText.includes("medical"))
-    {
+    if (selectedText.includes("medical")) {
         attachmentContainer.style.setProperty('display', 'flex', 'important');
-        if (fileInput)
-        {
+        if (fileInput) {
             fileInput.required = true;
         }
     }
-    else
-    {
+    else {
         attachmentContainer.style.setProperty('display', 'none', 'important');
-        if (fileInput)
-        {
+        if (fileInput) {
             fileInput.required = false;
             fileInput.value = '';
         }
-        if (fileNameDisplay)
-        {
+        if (fileNameDisplay) {
             fileNameDisplay.innerText = "No file chosen";
         }
         const existingLink
             = document.getElementById("existingAttachmentLink");
-        if (existingLink)
-        {
+        if (existingLink) {
             existingLink.style.display = 'none';
         }
     }
@@ -558,14 +561,11 @@ function validateLeaveForm() {
     const existingLink = document.getElementById("existingAttachmentLink");
 
     const selectedText = leaveTypeSelect.options[leaveTypeSelect.selectedIndex].text.toLowerCase();
-    // Display an error if Medical leave has no new or existing attachment
-    if (selectedText.includes("medical"))
-    {
+    if (selectedText.includes("medical")) {
         const hasNewFile = fileInput.files.length > 0;
         const hasExistingFile = existingLink.querySelector('a') !== null;
 
-        if (!hasNewFile && !hasExistingFile)
-        {
+        if (!hasNewFile && !hasExistingFile) {
             alert("Please attach your medical certificate to process your leave request.");
             return false;
         }
@@ -591,42 +591,34 @@ function openLeaveModal(mode, id, empId, empName, leaveType, startDate, endDate,
     var myModal = new bootstrap.Modal(document.getElementById('leaveDetailsModal'));
     const modalLabel = document.getElementById('leaveDetailsModalLabel');
     const modalSubTitle = document.getElementById('modalSubTitle');
-    if (mode === 'update')
-    {
+    if (mode === 'update') {
         modalLabel.innerText = "Update Leave";
         modalSubTitle.innerText = "Modify your pending request parameters below.";
     }
-    else
-    {
+    else {
         modalLabel.innerText = "View Leave Details";
         modalSubTitle.innerText = "Review your submitted leave request parameters.";
     }
     myModal.show();
     populateLeaveTypes();
     setTimeout(() => {
-        // Basic fields
         document.getElementById("modalLeaveRequestId").value = id;
         document.getElementById("modalEmpId").value = empId;
         document.getElementById("modalEmpName").value = empName;
         document.getElementById("modalReason").value = reason;
         document.getElementById("modalTotalDays").value = totalDays;
         document.getElementById("modalReason").readOnly = (mode !== 'update');
-        // Leave Type Setup
         const leaveTypeSelect = document.getElementById("modalLeaveType");
-        if (leaveTypeSelect)
-        {
+        if (leaveTypeSelect) {
             leaveTypeSelect.disabled = (mode !== 'update');
             const optionToSelect = Array.from(leaveTypeSelect.options).find(o => o.text.toLowerCase().includes(leaveType.toLowerCase()));
             leaveTypeSelect.value = optionToSelect ? optionToSelect.value : "";
-            // Revalidate attachment requirements when the Leave Type changes
             leaveTypeSelect.onchange = function () { checkMedicalAttachmentRequirement(mode); };
         }
-        // Attachment Logic
         const attachmentLinkDiv = document.getElementById("existingAttachmentLink");
         attachmentLinkDiv.innerHTML = "";
         const cleanAttachment = (attachment === "null" || attachment === "" || attachment === null) ? null : attachment;
-        if (cleanAttachment)
-        {
+        if (cleanAttachment) {
             const link = document.createElement("a");
             link.href = "/Leave/DownloadAttachment?fileName=" + encodeURIComponent(cleanAttachment.trim());
             link.target = "_blank";
@@ -634,37 +626,29 @@ function openLeaveModal(mode, id, empId, empName, leaveType, startDate, endDate,
             link.innerText = "Download Attachment";
             attachmentLinkDiv.appendChild(link);
         }
-        else if (mode !== 'update')
-        {
+        else if (mode !== 'update') {
             attachmentLinkDiv.innerHTML = '<span class="text-muted small">No attachment found.</span>';
         }
-        // Check medical leave attachment requirements when the modal is opened
         checkMedicalAttachmentRequirement(mode);
-        // Date Logic
         const isReadonly = (mode !== 'update');
         const formattedStart = (startDate && typeof startDate === 'string') ? startDate.split('T')[0].split(' ')[0] : "";
         const formattedEnd = (endDate && typeof endDate === 'string') ? endDate.split('T')[0].split(' ')[0] : "";
         document.getElementById("startDateContainer").innerHTML = `<input type="date" id="inputStartDate" class="form-control" value="${formattedStart}" ${isReadonly ? 'readonly' : ''} onchange="updateEndDateMin(); calculateDaysForModal();">`;
         document.getElementById("endDateContainer").innerHTML = `<input type="date" id="inputEndDate" class="form-control" value="${formattedEnd}" ${isReadonly ? 'readonly' : ''} onchange="calculateDaysForModal();">`;
-        if (mode === 'update')
-        {
+        if (mode === 'update') {
             updateEndDateMin();
         }
         const submitBtn = document.getElementById("modalSubmitBtn");
-        if (submitBtn)
-        {
-            if (mode === 'update')
-            {
+        if (submitBtn) {
+            if (mode === 'update') {
                 submitBtn.style.display = 'inline-block';
                 submitBtn.onclick = function () {
-                    if (validateLeaveForm())
-                    {
+                    if (validateLeaveForm()) {
                         handleSaveChanges();
                     }
                 };
             }
-            else
-            {
+            else {
                 submitBtn.style.display = 'none';
             }
         }
@@ -679,8 +663,7 @@ function openLeaveModal(mode, id, empId, empName, leaveType, startDate, endDate,
 function updateEndDateMin() {
     const startInput = document.getElementById("inputStartDate");
     const endInput = document.getElementById("inputEndDate");
-    if (startInput && endInput && startInput.value)
-    {
+    if (startInput && endInput && startInput.value) {
         endInput.min = startInput.value;
     }
 }
@@ -692,12 +675,10 @@ function updateEndDateMin() {
  */
 function showModalFileName(input) {
     const fileNameDisplay = document.getElementById("modalSelectedFile");
-    if (input.files && input.files.length > 0)
-    {
+    if (input.files && input.files.length > 0) {
         fileNameDisplay.innerText = input.files[0].name;
     }
-    else
-    {
+    else {
         fileNameDisplay.innerText = "No file chosen";
     }
 }
@@ -712,35 +693,27 @@ function calculateDaysForModal() {
     const endInput = document.getElementById("inputEndDate");
     const totalDaysInput = document.getElementById("modalTotalDays");
     const leaveTypeElement = document.getElementById('modalLeaveType');
-    // Parse date values without timezone conversion
     const startParts = startInput.value.split('-');
     const endParts = endInput.value.split('-');
-    // Create local date objects to avoid timezone-related issues
     const d1 = new Date(startParts[0], startParts[1] - 1, startParts[2]);
     const d2 = new Date(endParts[0], endParts[1] - 1, endParts[2]);
     const diffTime = d2.getTime() - d1.getTime();
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
-    // Validate that the End Date is not earlier than the Start Date
-    if (d2 < d1)
-    {
+    if (d2 < d1) {
         alert("Please ensure the End Date is not before the Start Date.");
         endInput.value = "";
         totalDaysInput.value = "";
         return;
     }
     const policy = policies.find(p => p.leave_Type_Id == leaveTypeElement.value);
-    if (policy)
-    {
-        if (diffDays > policy.max_Days)
-        {
+    if (policy) {
+        if (diffDays > policy.max_Days) {
             alert(`Leave request cannot be more than ${policy.max_Days} days. `);
             endInput.value = "";
             totalDaysInput.value = "";
             return;
         }
-        // Validate available leave balance
-        if (diffDays > policy.balance)
-        {
+        if (diffDays > policy.balance) {
             alert(`Leave exceeds available balance of (${policy.balance} days.`);
             endInput.value = "";
             totalDaysInput.value = "";
@@ -760,10 +733,14 @@ function clearEndDate() {
     const totalDaysInput = document.getElementById("modalTotalDays");
     endInput.value = "";
     totalDaysInput.value = "";
-    if (startInput.value)
-    {
+    if (startInput.value) {
         endInput.min = startInput.value;
     }
+}
+function updateModalCharCount(textarea) {
+    const display = document.getElementById('charCount');
+    const textWithoutSpaces = textarea.value.replace(/\s/g, '');
+    display.innerText = textWithoutSpaces.length;
 }
 /**
  * Updates an existing leave request.
@@ -774,38 +751,32 @@ function clearEndDate() {
  * @returns {Promise<void>}
  */
 async function handleSaveChanges() {
-    // Retrieve form values from the modal
     const leaveTypeId = document.getElementById("modalLeaveType").value;
     const totalDaysInput = document.getElementById("modalTotalDays").value;
     const totalDays = parseInt(totalDaysInput);
     const requestId = document.getElementById("modalLeaveRequestId").value;
     const startDate = document.getElementById("inputStartDate").value;
     const endDate = document.getElementById("inputEndDate").value;
-    const reason = document.getElementById("modalReason").value;
-    // Retrieve the selected leave policy
+    const rawReason = document.getElementById("modalReason").value;
+    const reasonWithoutSpaces = rawReason.replace(/\s/g, '');
+    const reason = rawReason.trim();
     const policy = policies.find(p => p.leave_Type_Id == leaveTypeId);
-    // Perform input validation checks
-    if (!leaveTypeId)
-    {
+    if (!leaveTypeId) {
         alert("Error: Please select a leave type.");
         return;
     }
-    if (isNaN(totalDays) || totalDays <= 0)
-    {
+    if (isNaN(totalDays) || totalDays <= 0) {
         alert("Error: Please select the dates correctly.");
         return;
     }
-    if (policy)
-    {
+    if (policy) {
         const currentRequestDays = parseInt(document.getElementById("modalTotalDays").value) || 0;
         const availableBalance = policy.balance + currentRequestDays;
-        if (totalDays > availableBalance)
-        {
+        if (totalDays > availableBalance) {
             alert(`"Error: Insufficient leave balance. (Remaining: ${policy.balance} days)`);
             return;
         }
     }
-    // Build form data for submission
     const formData = new FormData();
     formData.append("LeaveRequestId", requestId);
     formData.append("LeaveTypeId", leaveTypeId);
@@ -813,26 +784,26 @@ async function handleSaveChanges() {
     formData.append("EndDate", endDate);
     formData.append("TotalDays", totalDays);
     formData.append("Reason", reason);
-    // Attach the selected file if available
     const fileInput = document.getElementById("modalAttachmentFile");
-    if (fileInput && fileInput.files.length > 0)
-    {
+
+    if (reasonWithoutSpaces.length < 20 || reasonWithoutSpaces.length > 500) {
+        alert("Error: Reason must be between 20 and 500 characters (excluding spaces).");
+        return;
+    }
+    if (fileInput && fileInput.files.length > 0) {
         formData.append("Attachment", fileInput.files[0]);
     }
-    // Submit the updated leave request to the server
     try {
         const response = await fetch('/Leave/Update', {
             method: 'POST',
             body: formData
         });
         const result = await response.json();
-        if (response.ok && result.success)
-        {
+        if (response.ok && result.success) {
             alert("Completed successfully.");
             location.reload();
         }
-        else
-        {
+        else {
             alert("Error: " + (result.message || "Update unsuccessful."));
         }
     } catch (error) {
@@ -848,21 +819,18 @@ async function handleSaveChanges() {
  * @returns {void}
  */
 function confirmDeleteRow(element, id) {
-    if (id === undefined || id === null || id === '')
-    {
+    if (id === undefined || id === null || id === '') {
         alert("ID not found. Please provide complete information.");
         return;
     }
     if (confirm("Are you certain you want to cancel this leave request?")) {
         $.ajax({
             url: '/Leave/DeleteLeave', type: 'POST', data: { id: id }, success: function (response) {
-                if (response.success)
-                {
+                if (response.success) {
                     alert(response.message);
                     location.reload();
                 }
-                else
-                {
+                else {
                     alert(response.message);
                 }
             },
@@ -877,14 +845,12 @@ function confirmDeleteRow(element, id) {
  */
 function closeAllModals() {
     const alertOverlay = document.getElementById("customSuccessAlert");
-    if (alertOverlay)
-    {
+    if (alertOverlay) {
         alertOverlay.classList.add("d-none");
     }
     const myModalEl = document.getElementById('leaveDetailsModal');
     const modal = bootstrap.Modal.getInstance(myModalEl);
-    if (modal)
-    {
+    if (modal) {
         modal.hide();
     }
     // location.reload();Refresh
