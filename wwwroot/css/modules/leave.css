@@ -65,7 +65,7 @@ label.custom-action-link {
     max-width: 180px;
 }
 
-/* Custom Helper Classes */ _LeaveSetupModal.cshtml
+_LeaveSetupModal.cshtml
 .no-resize {
     resize: none;
 }
@@ -140,13 +140,166 @@ label.custom-action-link {
     transition: all 0.2s ease;
 }
 
-    .btn-custom-reset:hover {
-        background-color: #334155;
-        color: #ffffff;
-        box-shadow: 0 6px 12px rgba(71, 85, 105, 0.3);
-    }
+btn-custom-reset:hover {
+    background-color: #334155;
+    color: #ffffff;
+    box-shadow: 0 6px 12px rgba(71, 85, 105, 0.3);
+}
 
 /*LeaveHistory.cshtml*/
+
+.leave-history-table {
+    width: 100%;
+    table-layout: auto;
+    border-collapse: collapse;
+}
+
+    .leave-history-table thead th {
+        padding: 15px 18px;
+        font-weight: 600;
+        color: #212529;
+        border-bottom: 1px solid #dee2e6;
+        white-space: nowrap;
+    }
+
+    .leave-history-table tbody td {
+        padding: 16px 18px;
+        vertical-align: middle;
+        border-bottom: 1px solid #edf0f2;
+        white-space: nowrap;
+    }
+
+    /* Fixed Width Columns */
+
+    .leave-history-table th:nth-child(1)
+    .leave-history-table td:nth-child(1) {
+        width: 90px;
+    }
+
+    .leave-history-table th:nth-child(2),
+    .leave-history-table td:nth-child(2) {
+        width: 180px;
+    }
+
+    .leave-history-table th:nth-child(3),
+    .leave-history-table td:nth-child(3) {
+        width: 140px;
+    }
+
+    .leave-history-table th:nth-child(4),
+    .leave-history-table td:nth-child(4) {
+        width: 130px;
+    }
+
+    .leave-history-table th:nth-child(5),
+    .leave-history-table td:nth-child(5) {
+        width: 170px;
+    }
+
+    .leave-history-table th:nth-child(6),
+    .leave-history-table td:nth-child(6) {
+        width: 110px;
+    }
+
+    .leave-history-table th:nth-child(7),
+    .leave-history-table td:nth-child(7) {
+        width: 150px;
+    }
+
+    /* Action Column */
+    .leave-history-table th:last-child,
+    .leave-history-table td:last-child {
+        width: 220px;
+    }
+
+/* Action Links */
+.action-links {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+    .action-links label {
+        margin: 0;
+        cursor: pointer;
+    }
+
+    .action-links span {
+        color: #adb5bd;
+    }
+
+#paginationControls {
+    gap: 5px;
+}
+
+
+    #paginationControls .page-link {
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 6px;
+        padding: 0 15px;
+    }
+
+        #paginationControls .page-link.prev-btn {
+            min-width: 90px;
+        }
+
+        #paginationControls .page-link.next-btn {
+            min-width: 70px;
+        }
+
+        #paginationControls .page-link.prev-btn,
+        #paginationControls .page-link.next-btn {
+            background-color: transparent !important;
+            border: 1px solid #d1d9e0 !important;
+            color: #495057 !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9px;
+            padding: 0 15px;
+        }
+
+    #paginationControls .page-item:not(.disabled) .page-link.prev-btn:hover,
+    #paginationControls .page-item:not(.disabled) .page-link.next-btn:hover {
+        background-color: #ced4da !important;
+        border-color: #adb5bd !important;
+        color: #495057 !important;
+    }
+
+    #paginationControls .page-item.disabled .page-link {
+        background-color: transparent !important;
+        border-color: #dee2e6 !important;
+        color: #adb5bd !important;
+        opacity: 1 !important;
+    }
+
+    #paginationControls .page-item.active .page-link {
+        background: #0d6efd;
+        border-color: #0d6efd;
+        color: #fff;
+        min-width: 40px;
+    }
+
+:root {
+    --my-table-bg: #f8f9fa;
+}
+
+
+.table-light {
+    background-color: var(--my-table-bg) !important;
+}
+
+
+
+
+.card-footer {
+    background-color: var(--my-table-bg) !important;
+}
 
 .custom-card {
     background-color: #ffffff !important;
@@ -200,7 +353,6 @@ label.custom-action-link {
     letter-spacing: 0.5px;
 }
 
-/* Table Setup & Hide Horizontal Scrollbar */
 .leave-container {
     overflow: hidden;
 }
@@ -209,7 +361,6 @@ label.custom-action-link {
     overflow-x: hidden;
 }
 
-/* Table Column Widths */
 .col-id {
     width: 12%;
 }
@@ -242,13 +393,11 @@ label.custom-action-link {
     width: 10%;
 }
 
-/* Action Links & Labels */
 .action-link, .action-label {
     cursor: pointer;
     text-decoration: none;
 }
 
-/* Custom Badge Common Style */
 .custom-badge {
     padding: 5px 15px !important;
     border-radius: 50px !important;
@@ -258,36 +407,22 @@ label.custom-action-link {
     font-weight: 500;
 }
 
-/* Pending Badge */
 .badge-pending-bright {
     background-color: #fff3e6 !important;
     color: #fd5d14 !important;
     border-color: #ffdfc4 !important;
 }
 
-/* Approved Badge */
 .badge-approved-bright {
     background-color: #e6f7ed !important;
     color: #198754 !important;
     border-color: #c7eed8 !important;
 }
 
-/* Rejected Badge */
 .badge-rejected-bright {
     background-color: #fce8e8 !important;
     color: #dc3545 !important;
     border-color: #f5c6cb !important;
-}
-
-/* Pagination Active Setup */
-.pagination .page-item.active .page-link {
-    background-color: #0d6efd;
-    border-color: #0d6efd;
-    color: #ffffff;
-}
-
-.pagination .page-link {
-    color: #212529;
 }
 
 .badge-light-green {

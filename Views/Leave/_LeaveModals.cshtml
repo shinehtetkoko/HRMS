@@ -1,31 +1,31 @@
-﻿
-<div class="modal fade" id="leaveModal" tabindex="-1" aria-hidden="true">
+﻿<div class="modal fade" id="leaveModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-3">
             <div class="modal-header border-0 pb-0 flex-column align-items-start px-4 pt-4">
-                <h1 class="fw-bold mb-1 fs-2 text-dark tracking-tight">Apply Leave Request</h1>
-                <p class="text-secondary mb-3 fs-6">Please fill in the details below to request leave.</p>
+                <h1 class="fs-3 fw-bold custom-text-dark mb-1">Apply Leave Request</h1>
+                <p class="small text-muted mb-0">Please fill in the details below to request leave.</p>
                 <hr class="w-100 m-0 border-secondary-subtle opacity-100">
             </div>
             <div class="modal-body px-4 py-4">
-                <form id="leaveForm">
-                    <div class="row mb-3 align-items-center">
-                        <label class="col-sm-3 col-form-label fw-bold text-dark-emphasis">Employee ID <span class="text-danger">*</span></label>
+                <form id="leaveForm" class="small">
+                    <div class="row align-items-center mb-4">
+                        <label class="col-sm-3 fw-bold custom-text-dark mb-2 mb-sm-0">Employee ID <span class="text-danger dynamic-star">*</span></label>
                         <div class="col-sm-9">
-                            <input type="hidden" name="UserId" value="@User.FindFirst("UserId")?.Value" />
-                            <input type="text" class="form-control bg-light text-secondary border border-secondary-subtle py-2 rounded-2" value="@User.FindFirst("UserId")?.Value" readonly>
+                            <input type="hidden" name="UserId" value="@User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value" />
+                            <input type="text" class="form-control bg-light text-secondary border border-secondary-subtle py-2 rounded-2"
+                                   value="@User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value" readonly>
                         </div>
                     </div>
-                    <div class="row mb-3 align-items-center">
-                        <label class="col-sm-3 col-form-label fw-bold text-dark-emphasis">Employee Name <span class="text-danger">*</span></label>
+                    <div class="row align-items-center mb-4">
+                        <label class="col-sm-3 fw-bold custom-text-dark mb-2 mb-sm-0">Employee Name <span class="text-danger dynamic-star">*</span></label>
                         <div class="col-sm-9">
                             <input type="text" class="form-control bg-light text-secondary border border-secondary-subtle py-2 rounded-2" value="@User.Identity.Name" readonly>
                         </div>
                     </div>
                     <div class="row mb-3 align-items-center">
-                        <label class="col-sm-3 col-form-label fw-bold text-dark-emphasis">Leave Type <span class="text-danger">*</span></label>
+                        <label class="col-sm-3 col-form-label fw-bold text-dark-emphasis">Leave Type <span class="text-danger dynamic-star">*</span></label>
                         <div class="col-sm-9">
-                            <select id="leaveTypeId" name="LeaveTypeId" class="form-select border-secondary-subtle py-2 rounded-2" required>
+                            <select id="leaveTypeId" name="LeaveTypeId" class="form-select form-select-sm py-2 shadow-none" required>
                                 <option value="" disabled selected>Please select a leave type</option>
                                 @foreach (var type in ViewBag.LeaveTypes)
                                 {
@@ -34,19 +34,19 @@
                             </select>
                         </div>
                     </div>
-                    <div class="row mb-3 align-items-center">
-                        <label class="col-sm-3 col-form-label fw-bold text-dark-emphasis">Start Date <span class="text-danger">*</span></label>
-                        <div class="col-sm-3">
-                            <input type="date" name="StartDate" id="startDate" class="form-control border-secondary-subtle py-2 rounded-2" onchange="document.getElementById('endDate').min = this.value;  validateStartDate();calculateDays();   ">
-                            <span id="startDateError" min="@DateTime.UtcNow.ToString("yyyy-MM-dd")" class="text-danger small" style="display:none;">"Please select a date from today onwards.</span>
-                        </div>
-                        <label class="col-sm-2 col-form-label fw-bold text-dark-emphasis text-end px-2">End Date <span class="text-danger">*</span></label>
-                        <div class="col-sm-4">
-                            <input type="date" name="EndDate" id="endDate" class="form-control border-secondary-subtle py-2 rounded-2" onchange="calculateDays()">
+                    <div class="row align-items-center mb-4">
+                        <label class="col-sm-3 fw-bold custom-text-dark mb-2 mb-sm-0">Start Date <span class="text-danger dynamic-star">*</span></label>
+                        <div class="col-sm-9">
+                            <div class="d-flex align-items-center gap-2">
+                                <input type="date" name="StartDate" id="startDate" class="form-control form-control-sm shadow-none w-100" onchange="document.getElementById('endDate').min = this.value;  validateStartDate();calculateDays();   ">
+                                <span id="startDateError" min="@DateTime.UtcNow.ToString("yyyy-MM-dd")" class="text-danger small" style="display:none;">"Please select a date from today onwards.</span>
+                                <label class="col-sm-2 col-form-label fw-bold text-dark-emphasis text-end px-2">End Date <span class="text-danger dynamic-star">*</span></label>
+                                <input type="date" name="EndDate" id="endDate" class="form-control form-control-sm shadow-none w-100" onchange="calculateDays()">
+                            </div>
                         </div>
                     </div>
                     <div class="row mb-3 align-items-center">
-                        <label class="col-sm-3 col-form-label fw-bold text-dark-emphasis">Total Days <span class="text-danger">*</span></label>
+                        <label class="col-sm-3 col-form-label fw-bold text-dark-emphasis">Total Days <span class="text-danger dynamic-star">*</span></label>
                         <div class="col-sm-3">
                             <input type="text" id="totalDays" name="TotalDays" class="form-control bg-white border border-secondary-subtle py-2 rounded-2" readonly>
                         </div>
@@ -55,9 +55,10 @@
                         </div>
                     </div>
                     <div class="row mb-3">
-                        <label class="col-sm-3 col-form-label fw-bold text-dark-emphasis pt-2">Reason for Leave <span class="text-danger">*</span></label>
+                        <label class="col-sm-3 col-form-label fw-bold text-dark-emphasis pt-2">Reason for Leave <span class="text-danger dynamic-star">*</span></label>
                         <div class="col-sm-9">
-                            <textarea name="Reason" class="form-control border-secondary-subtle rounded-2 no-resize" rows="4"></textarea>
+                            <textarea name="Reason" id="applyReason" class="form-control border-secondary-subtle rounded-2 no-resize" rows="4" minlength="20" maxlength="500" required oninput="updateCharCount(this)"></textarea>
+                            <small class="text-muted">Characters (excluding spaces): <span id="applyCharCount">0</span>/500 (Min 20)</small>
                         </div>
                     </div>
                     <div class="row mb-0">
@@ -132,7 +133,8 @@
                     <div class="row mb-3 align-items-center">
                         <label class="col-sm-3 col-form-label fw-semibold text-secondary-emphasis">Reason</label>
                         <div class="col-sm-9">
-                            <textarea id="modalReason" class="form-control bg-light" rows="3"></textarea>
+                            <textarea id="modalReason" class="form-control bg-light" rows="3" minlength="20" maxlength="500" oninput="updateModalCharCount(this)"></textarea>
+                            <small class="text-muted">Characters (excluding spaces): <span id="charCount">0</span>/500 (Minimum 20)</small>
                         </div>
                     </div>
                     <div class="row mb-2 align-items-start" id="attachmentRow">

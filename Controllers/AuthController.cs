@@ -138,13 +138,12 @@ namespace HRMS.Controllers
             string userRole = result.RoleName;
 
             // --- COOKIE AUTHENTICATION ---
-            var claims = new List<Claim>
-            {
-                //new Claim(ClaimTypes.NameIdentifier,result.AccountId.ToString()),
-                new Claim(ClaimTypes.Name, result.User_Name),
-                new Claim(ClaimTypes.Email, result.Email),
-                new Claim(ClaimTypes.Role, userRole),
-                new Claim("UserId", result.AccountId.ToString())
+            var claims = new List<Claim> {
+                new Claim(   ClaimTypes.NameIdentifier,result.UserId.ToString()),
+                new Claim( "AccountId", result.AccountId.ToString()),
+                new Claim( ClaimTypes.Name, result.User_Name),
+                new Claim( ClaimTypes.Email,result.Email),
+                new Claim( ClaimTypes.Role, result.RoleName)
             };
 
             var claimsIdentity = new ClaimsIdentity(claims, "CookieAuth");

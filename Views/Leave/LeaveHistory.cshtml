@@ -2,15 +2,15 @@
 @{
     ViewData["Title"] = "Leave History";
 }
-<div class="container-fluid px-4 py-4 bg-light">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="h2 fw-bold m-0 text-dark">Leave History</h1>
-        <button type="button" class="btn btn-primary px-4 py-2 fw-semibold rounded-2" onclick="openApplyLeaveModal()">
+<div class="p-4 w-100">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <h1 class="fs-4 fw-bold m-0">Leave History</h1>
+        <button type="button" class="btn text-white px-4 py-2 fw-medium shadow-sm custom-btn" onclick="openApplyLeaveModal()">
             Apply
         </button>
     </div>
     <!-- Summary Cards -->
-    <div class="row row-cols-2 row-cols-lg-6 g-3 mb-4">
+    <div class="row row-cols-2 row-cols-sm-3 row-cols-lg-6 g-3 w-100 mb-4 mx-auto">
         @foreach (var item in Model)
         {
             string iconClass = "bi-calendar-event";
@@ -63,13 +63,12 @@
             </div>
         }
     </div>
+    <div class="bg-white p-4 rounded-3 border shadow-sm mb-4">
+        <div class="d-flex flex-wrap align-items-end justify-content-start w-100 gap-3">
+            <div class="col-6 col-sm-4 col-md-2 w-150">
+                <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 filter-text">Month</label>
 
-    <div class="bg-white border rounded-2 p-4 mb-4 ">
-        <div class="row align-items-end g-3">
-            <div class="col-md-3">
-                <label class="form-label text-secondary fw-semibold small mb-1">Month</label>
-
-                <select id="monthSelect" class="form-select text-dark rounded-2">
+                <select id="monthSelect" class="form-select form-select-sm bg-light text-dark shadow-none py-2 fs-13">
                     <option value="">All Months</option>
                     @{
                         string[] months = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" };
@@ -82,15 +81,16 @@
                     }
                 </select>
             </div>
-            <div class="col-md-3">
-                <label class="form-label text-secondary fw-semibold small mb-1">Year</label>
-                <select id="yearSelect" class="form-select  text-dark rounded-2" disabled data-current-year="@ViewBag.SelectedYear">
+            <div class="col-6 col-sm-4 col-md-2 w-150">
+                <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 filter-text">Year</label>
+                <select id="yearSelect" class="form-select form-select-sm bg-light text-dark shadow-none py-2 fs-13" disabled data-current-year="@ViewBag.SelectedYear">
                     <option value="@ViewBag.SelectedYear">@ViewBag.SelectedYear</option>
                 </select>
             </div>
-            <div class="col-md-6 d-flex gap-2">
-                <button id="filterBtn" class="btn btn-custom-filter px-4 fw-semibold ">Filter</button>
-                <button id="resetBtn" class="btn btn-custom-reset px-4 fw-semibold">Reset</button>
+
+            <div class="col-auto d-flex gap-2">
+                <button id="filterBtn" class="btn btn-primary px-4 py-2 text-sm fw-medium shadow-sm filter-btn ">Filter</button>
+                <button id="resetBtn" class="btn btn-secondary px-4 py-2 text-sm fw-medium shadow-sm reset-btn">Reset</button>
             </div>
         </div>
         <div class="mt-4  p-2 px-3 border border-primary-subtle rounded-3 d-flex justify-content-between align-items-center" style="background-color: #eef6ff !important;">
@@ -101,9 +101,9 @@
     </div>
     <div class="bg-white border rounded-2 shadow-sm overflow-hidden">
         <div class="table-responsive" style="overflow-x: hidden;">
-            <table class="table align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
+            <table class="table align-middle table-hover m-0 text-start text-nowrap fs-13">
+                <thead class="custom-table-thead border-bottom border-light-subtle">
+                    <tr class="border-b">
                         <th class="fw-bold text-dark py-3 ps-4 text-nowrap">Employee ID</th>
                         <th class="fw-bold text-dark py-3 text-nowrap">Employee Name</th>
                         <th class="fw-bold text-dark py-3 text-nowrap">Department</th>
@@ -156,11 +156,11 @@
                 </tbody>
             </table>
         </div>
-        <div class="card-footer bg-white d-flex justify-content-between align-items-center border-top py-3">
+        <div class="card-footer bg-light p-3 d-flex justify-content-between align-items-center border-top">
             <span id="resultTextnew" class="text-muted small"></span>
-
-            <nav aria-label="Table navigation">
-                <ul class="pagination pagination-sm m-0 gap-1" id="paginationControls" style="list-style: none; display: flex; padding-left: 0;"> </ul>
+            <nav>
+                <ul class="pagination pagination-sm mb-0" id="paginationControls">
+                </ul>
             </nav>
         </div>
     </div>

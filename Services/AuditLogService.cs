@@ -34,7 +34,9 @@ namespace HRMS.Services
         {
             int? resolvedTargetUserId = entity switch
             {
-                User user => user.User_Id,LeaveRequest request => request.User_Id, _ => null
+                User user => user.User_Id,
+                LeaveRequest request => request.User_Id,
+                _ => null
             };
             var log = new AuditLog
             {
@@ -58,7 +60,7 @@ namespace HRMS.Services
         /// <returns>A task containing an enumerable collection of filtered audit log entries, ordered by creation date descending.</returns>
         public async Task<IEnumerable<AuditLog>> GetFilteredLogsAsync(int? roleId, int? day, int? month)
         {
-            var query = _context.AuditLogs.Include(a => a.PerformedByAccount).ThenInclude(a => a.User).Include(a => a.PerformedByAccount).ThenInclude(a => a.Role) .Include(a => a.TargetUser).AsQueryable();
+            var query = _context.AuditLogs.Include(a => a.PerformedByAccount).ThenInclude(a => a.User).Include(a => a.PerformedByAccount).ThenInclude(a => a.Role).Include(a => a.TargetUser).AsQueryable();
 
             if (roleId.HasValue)
             {

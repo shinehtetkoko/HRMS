@@ -43,21 +43,28 @@ namespace HRMS.Controllers
             try
             {
                 await _leaveService.CreatePolicy(model);
-                int performedAccountId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier).Value);
-                var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? User.FindFirst("UserId")?.Value;
-                if (userIdClaim != null)
+                var accountIdClaim = User.FindFirst("AccountId")?.Value;
+
+                if (!string.IsNullOrEmpty(accountIdClaim))
                 {
-                    performedAccountId = int.Parse(userIdClaim);
-                    await _auditLogService.AddLogAsync(performedAccountId, model, "LeaveSetup", "Created");
+                    int performedAccountId = int.Parse(accountIdClaim);
+
+                    await _auditLogService.AddLogAsync(
+                        performedAccountId,
+                        model,
+                        "LeaveSetup",
+                        "Created");
                 }
+
                 return Json(new { success = true });
             }
             catch (Exception ex)
             {
-                return Json(new { success = false, message = ex.Message });
+                return Json(new { success = false, message = "Error: " + ex.Message });
             }
         }
         #endregion
+
 
         #region Leave Request
         /// <summary>
@@ -70,7 +77,9 @@ namespace HRMS.Controllers
         [HttpPost]
         public async Task<IActionResult> Apply([FromForm] LeaveRequestViewModel model)
         {
-            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? User.FindFirst("UserId")?.Value;
+
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
             if (string.IsNullOrEmpty(userIdClaim))
             {
                 return Json(new { success = false, message = "User not found." });
@@ -130,7 +139,21 @@ namespace HRMS.Controllers
             {
                 try
                 {
-                    var request = new LeaveRequest { User_Id = uId, Leave_Type_Id = model.LeaveTypeId, Start_Date = DateTime.Parse(model.StartDate).Date, end_date = DateTime.Parse(model.EndDate).Date, total_days = model.TotalDays, reason = model.Reason, status = "Pending", created_at = DateTime.UtcNow, attachment = uniqueFileName };
+                    var startDate = DateTime.SpecifyKind(DateTime.Parse(model.StartDate).Date, DateTimeKind.Utc);
+                    var endDate = DateTime.SpecifyKind(DateTime.Parse(model.EndDate).Date, DateTimeKind.Utc);
+
+                    var request = new LeaveRequest
+                    {
+                        User_Id = uId,
+                        Leave_Type_Id = model.LeaveTypeId,
+                        Start_Date = startDate,
+                        end_date = endDate,
+                        total_days = model.TotalDays,
+                        reason = model.Reason,
+                        status = "Pending",
+                        created_at = DateTime.UtcNow,
+                        attachment = uniqueFileName
+                    };
                     _context.LeaveRequests.Add(request);
                     balance.Used_Days += model.TotalDays;
                     balance.Remaining_Days -= model.TotalDays;
@@ -143,7 +166,9 @@ namespace HRMS.Controllers
                 catch (Exception ex)
                 {
                     await transaction.RollbackAsync();
-                    return Json(new { success = false, message = "An error occurred: " + ex.Message });
+
+                    var innerException = ex.InnerException != null ? ex.InnerException.Message : "No Inner Exception";
+                    return Json(new { success = false, message = "Error: " + ex.Message + " | Inner: " + innerException });
                 }
             }
         }
@@ -195,8 +220,8 @@ namespace HRMS.Controllers
                     newBalance.Remaining_Days -= model.TotalDays;
                     newBalance.updated_at = DateTime.UtcNow;
                     request.Leave_Type_Id = model.LeaveTypeId;
-                    request.Start_Date = DateTime.Parse(model.StartDate).Date;
-                    request.end_date = DateTime.Parse(model.EndDate).Date;
+                    request.Start_Date = DateTime.SpecifyKind(DateTime.Parse(model.StartDate).Date, DateTimeKind.Utc);
+                    request.end_date = DateTime.SpecifyKind(DateTime.Parse(model.EndDate).Date, DateTimeKind.Utc);
                     request.total_days = model.TotalDays;
                     request.reason = model.Reason;
                     request.updated_at = DateTime.UtcNow;
@@ -249,12 +274,13 @@ namespace HRMS.Controllers
         /// <returns>Leave history view.</returns>
         public async Task<IActionResult> LeaveHistory()
         {
-            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? User.FindFirst("UserId")?.Value;
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrEmpty(userIdClaim))
             {
                 return RedirectToAction("Login", "Account");
             }
             int uId = int.Parse(userIdClaim);
+            await _leaveService.EnsureLeaveBalanceExistsAsync(uId);
             var model = await _leaveService.GetDashboardBalancesAsync(uId);
             ViewBag.SelectedMonth = DateTime.Now.Month;
             ViewBag.SelectedYear = DateTime.Now.Year;
@@ -318,7 +344,7 @@ namespace HRMS.Controllers
         /// <returns>Dashboard view.</returns>
         public async Task<IActionResult> Dashboard()
         {
-            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? User.FindFirst("UserId")?.Value;
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrEmpty(userIdClaim))
             {
                 return RedirectToAction("Login", "Account");
@@ -406,7 +432,7 @@ namespace HRMS.Controllers
             string uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads");
             string path = Path.Combine(uploadsFolder, cleanFileName);
             if (!System.IO.File.Exists(path))
-        {
+            {
                 return NotFound("The file was not found on the server. The filename stored in the database might be incorrect.");
             }
             return PhysicalFile(path, "application/octet-stream", cleanFileName);
