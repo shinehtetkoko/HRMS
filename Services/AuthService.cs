@@ -82,6 +82,12 @@ namespace HRMS.Services
                 return (false, "User account not found.");
             }
 
+            bool isCurrentPasswordValid = BCrypt.Net.BCrypt.Verify(model.CurrentPassword, account.Password_Hash);
+
+            if (!isCurrentPasswordValid)
+            {
+                return (false, "Current password is wrong.");
+            }
             account.Password_Hash = BCrypt.Net.BCrypt.HashPassword(model.NewPassword);
             account.Is_First_Login = false;
 
@@ -105,7 +111,7 @@ namespace HRMS.Services
                 return (false, "Email is required.", "");
             }
 
-            if (email.Equals("admin@hrsystem.com", StringComparison.OrdinalIgnoreCase))
+            if (email.Equals("admin@lumi.com", StringComparison.OrdinalIgnoreCase))
             {
                 return (false, "The Administrator account password cannot be reset via the public form.", "");
             }

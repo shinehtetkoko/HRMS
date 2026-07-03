@@ -1,5 +1,6 @@
 ﻿using HRMS.Models.Employee;
 using HRMS.Models.Admin;
+using HRMS.Data.Entities;
 using System.Threading.Tasks;
 
 namespace HRMS.Interfaces
@@ -14,6 +15,9 @@ namespace HRMS.Interfaces
 
         Task<bool> UpdateHRStatusAsync(HRUpdateViewModel model, int currentAdminId);
 
+        Task<bool> UpdateEmployeeAsync(HRUpdateViewModel model);
+
+
         Task<IEnumerable<HRDirectoryViewModel>> GetEmployeeDirectoryListAsync(string status);
 
         Task<ProfileViewModel> GetProfileDataAsync(int userId);
@@ -23,6 +27,9 @@ namespace HRMS.Interfaces
         Task<bool> ApproveProfileUpdateAsync(int userId, int reviewedByUserId);
 
         Task<IEnumerable<string>> GetDepartmentNamesAsync();
+
+        Task<IEnumerable<Department>> GetAllDepartmentsAsync();
+
 
         Task<PagedResultViewModel<EmployeeDirectoryViewModel>> GetFilteredEmployeesAsync(string status, string department, int page, int pageSize);
 

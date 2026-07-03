@@ -19,6 +19,13 @@
     max-height: 90vh;
     overflow-y: auto;
 }
+
+.edit-modal-custom-card {
+    max-width: 55rem;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
 /*profile form container*/
 .profile-form-container {
     max-width: 900px;
@@ -110,4 +117,8 @@
 
 body.has-error .custom-popup-overlay {
     display: flex !important;
+}
+
+.d-none {
+    display: none !important;
 }

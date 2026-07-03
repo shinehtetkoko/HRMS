@@ -1,12 +1,13 @@
 ﻿using HRMS.Data;
 using HRMS.Enums;
 using HRMS.Interfaces;
-using HRMS.Services;
 using HRMS.Models.Admin;
 using HRMS.Models.Employee;
+using HRMS.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace HRMS.Controllers
 {
@@ -171,6 +172,23 @@ namespace HRMS.Controllers
 
         #region EmployeeDirectory
         /// <summary>
+        /// Retrieves for available departments and positions required for employee registration.
+        /// </summary>
+        /// <returns>A JSON object containing the list of department profiles and position titles.</returns
+        [HttpGet]
+        public async Task<IActionResult> GetRegistrationData()
+        {
+            var departments = await _employeeService.GetAllDepartmentsAsync();
+
+            var positions = Enum.GetNames(typeof(HRMS.Enums.Position.Position));
+
+            return Json(new
+            {
+                departments = departments.Select(d => new { id = d.DepartmentId, name = d.DepartmentName }),
+                positions
+            });
+        }
+        /// <summary>
         /// Registers a new regular Employee account and explicitly assigns Role_Id = Employee(3).
         /// </summary>
         /// <param name="model">The registration data payload for the new employee account.</param>
@@ -222,13 +240,58 @@ namespace HRMS.Controllers
                 return NotFound(new { message = "Employee not found." });
             }
 
+            ViewBag.Departments = await _employeeService.GetAllDepartmentsAsync();
             ViewData["IsHRDirectory"] = isHRDirectory;
             ViewData["IsMyTeam"] = isMyTeam;
 
             return PartialView("/Views/Employee/EditProfilePopup.cshtml", employeeData);
         }
-        #endregion
 
+        /// <summary>
+        /// Processes employee department head updates or resignation states submitted by an HR manager.
+        /// </summary>
+        /// <param name="model">The view model containing updated account status, and department assignments.</param>
+        /// <returns>A JSON object indicating the message.</returns>
+        [HttpPost]
+        public async Task<IActionResult> UpdateEmployee([FromBody] HRUpdateViewModel model)
+        {
+            Console.WriteLine($"Received Data: ID={model.User_Id}, DeptId={model.ManagedDeptId}, Status={model.AccountStatus}");
+            if (model == null || model.User_Id == 0)
+            {
+                return Json(new { success = false, message = "Invalid data provided." });
+            }
+
+            try
+            {
+                var adminId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                int currentAdminId = int.TryParse(adminId, out var id) ? id : 0;
+
+                bool success = false;
+
+                if (model.AccountStatus == "Active")
+                {
+                    success = await _employeeService.UpdateEmployeeAsync(model);
+                }
+                else
+                {
+                    success = await _employeeService.UpdateHRStatusAsync(model, currentAdminId);
+                }
+
+                if (success)
+                {
+                    return Json(new { success = true, message = "Employee profile updated successfully." });
+                }
+
+                return Json(new { success = false, message = "Update failed. Please try again." });
+            }
+            catch (Exception ex)
+            {
+                var message = ex.InnerException != null ? ex.InnerException.Message : ex.Message;
+                return Json(new { success = false, message = "Database Error: " + message });
+            }
+        }
+
+        #endregion
 
         #region Audit Log
         /// <summary>

@@ -44,11 +44,11 @@ namespace HRMS.Controllers
         [Authorize(Roles = "Employee")]
         public async Task<IActionResult> Profile()
         {
-            if (!TryGetLoggedInUserId(out int loggedInUserId))
+            if (!TryGetLoggedInUserId(out int loggedInAccountId))
             {
                 return RedirectToAction("Login", "Auth");
             }
-            var model = await _employeeService.GetProfileDataAsync(loggedInUserId);
+            var model = await _employeeService.GetProfileDataAsync(loggedInAccountId);
             return View(model);
         }
 
@@ -80,11 +80,11 @@ namespace HRMS.Controllers
         }
         #endregion
 
-        private bool TryGetLoggedInUserId(out int userId)
+        private bool TryGetLoggedInUserId(out int accountId)
         {
-            userId = 0;
+            accountId = 0;
             var userIdClaim = User.FindFirst("UserId")?.Value;
-            return !string.IsNullOrWhiteSpace(userIdClaim) && int.TryParse(userIdClaim, out userId);
+            return !string.IsNullOrWhiteSpace(userIdClaim) && int.TryParse(userIdClaim, out accountId);
         }
 
         #region EmployeeDirectory

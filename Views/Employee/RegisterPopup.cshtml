@@ -66,7 +66,6 @@
                             <option value="" disabled selected class="text-muted">Select Status</option>
                             <option value="0">Single</option>
                             <option value="1">Married</option>
-                            <option value="2">Divorced</option>
                         </select>
                     </div>
                 </div>
@@ -76,9 +75,6 @@
                     <div class="col-sm-9">
                         <select id="regPosition" class="form-select form-select-sm text-dark" required>
                             <option value="" disabled selected class="text-muted">Select Position</option>
-                            <option value="HR Manager">HR Manager</option>
-                            <option value="Software Engineer">Software Engineer</option>
-                            <option value="Senior Executive">Senior Executive</option>
                         </select>
                     </div>
                 </div>
@@ -88,7 +84,6 @@
                     <div class="col-sm-9">
                         <select id="regDeptId" class="form-select form-select-sm text-dark" required>
                             <option value="" disabled selected class="text-muted">Select Department</option>
-                            <option value="1">Admin</option>
                         </select>
                     </div>
                 </div>
@@ -146,7 +141,10 @@
     </div>
 </div>
 
- 
+@section Scripts {
+    <script src="~/js/site.js"></script>
+    <script src="~/js/modules/employee.js"></script>
+}
 
 
 
