@@ -153,7 +153,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 //-------Start Attendance History Filters-----------
 
-let currentPage = 1;
+let attendanceCurrentPage = 1;
 const recordsPerPage = 10;
 
 /**
@@ -214,7 +214,7 @@ function initPaginationSystem() {
     const totalPages = Math.ceil(totalRecords / recordsPerPage) || 1;
 
     if (document.getElementById('lblTotalPages')) document.getElementById('lblTotalPages').innerText = totalPages;
-    if (document.getElementById('lblCurrentPage')) document.getElementById('lblCurrentPage').innerText = currentPage;
+    if (document.getElementById('lblCurrentPage')) document.getElementById('lblCurrentPage').innerText = attendanceCurrentPage;
     if (document.getElementById('lblTotalRecords')) document.getElementById('lblTotalRecords').innerText = totalRecords;
 
     const prevItem = document.getElementById('btnPrevItem');
@@ -233,16 +233,16 @@ function initPaginationSystem() {
         container.innerHTML = '';
         for (let i = 1; i <= totalPages; i++) {
             const btn = document.createElement('button');
-            btn.className = `btn btn-sm px-3 py-1 fw-medium ${i === currentPage ? 'btn-primary' : 'btn-outline-secondary text-dark'}`;
+            btn.className = `btn btn-sm px-3 py-1 fw-medium ${i === attendanceCurrentPage ? 'btn-primary' : 'btn-outline-secondary text-dark'}`;
             btn.style.borderRadius = '6px';
             btn.innerText = i;
             btn.onclick = () => {
-                currentPage = i;
+                attendanceCurrentPage = i;
                 renderTableRowsOnly();
             };
 
             const li = document.createElement('li');
-            li.className = `page-item ${i === currentPage ? 'active' : ''}`;
+            li.className = `page-item ${i === attendanceCurrentPage ? 'active' : ''}`;
             li.appendChild(btn);
             container.appendChild(li);
         }
@@ -280,14 +280,14 @@ function renderTableRowsOnly() {
 
     rows.forEach((row, index) => {
         const pageIndex = Math.floor(index / recordsPerPage) + 1;
-        if (pageIndex === currentPage) {
+        if (pageIndex === attendanceCurrentPage) {
             row.style.setProperty('display', 'table-row', 'important');
         } else {
             row.style.setProperty('display', 'none', 'important');
         }
     });
 
-    if (document.getElementById('lblCurrentPage')) document.getElementById('lblCurrentPage').innerText = currentPage;
+    if (document.getElementById('lblCurrentPage')) document.getElementById('lblCurrentPage').innerText = attendanceCurrentPage;
 
     const container = document.getElementById('dynamicPageButtons');
     if (container) {
@@ -295,7 +295,7 @@ function renderTableRowsOnly() {
         listItems.forEach((li, index) => {
             const pageNum = index + 1;
             const btn = li.querySelector('button');
-            if (pageNum === currentPage) {
+            if (pageNum === attendanceCurrentPage) {
                 li.classList.add('active');
                 if (btn) {
                     btn.className = "btn btn-sm px-3 py-1 fw-medium btn-primary";
@@ -323,12 +323,12 @@ function renderTableRowsOnly() {
  */
 function handlePreviousAndNext(direction, totalPages) {
     if (direction === 'prev') {
-        if (currentPage > 1) {
-            currentPage--;
+        if (attendanceCurrentPage > 1) {
+            attendanceCurrentPage--;
         }
     } else if (direction === 'next') {
-        if (currentPage < totalPages) {
-            currentPage++;
+        if (attendanceCurrentPage < totalPages) {
+            attendanceCurrentPage++;
         }
     }
     renderTableRowsOnly();
@@ -349,7 +349,7 @@ function updateButtonStates(totalPages) {
     const nextBtn = nextItem?.querySelector('button');
 
     if (prevItem && prevBtn) {
-        if (currentPage === 1) {
+        if (attendanceCurrentPage === 1) {
             prevItem.classList.add("disabled");
             prevBtn.style.opacity = '0.5';
             prevBtn.style.cursor = 'not-allowed';
@@ -361,7 +361,7 @@ function updateButtonStates(totalPages) {
     }
 
     if (nextItem && nextBtn) {
-        if (currentPage === totalPages) {
+        if (attendanceCurrentPage === totalPages) {
             nextItem.classList.add("disabled");
             nextBtn.style.opacity = '0.5';
             nextBtn.style.cursor = 'not-allowed';
@@ -408,7 +408,7 @@ function resetFilter() {
  * @requires HTML_Elements: #totalPages, #monthSelect, #yearDisplay, #deptSelect, #employeeSelect
  * @returns {void}
  */
-function changePage(newPage) {
+function attendanceChangePage(newPage) {
     const totalPagesInput = document.getElementById("totalPages");
     const totalPages = totalPagesInput ? parseInt(totalPagesInput.value) : 1;
     if (newPage < 1) {

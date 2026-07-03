@@ -24,11 +24,10 @@
             }
             
             <td class="px-3 py-3 text-center">
-                <input type="checkbox" id="editToggle-EMP@(emp.UserId)" class="popup-toggle-checkbox d-none"/>
-                <label for="editToggle-EMP@(emp.UserId)" class="btn d-inline-flex align-items-center gap-2 px-3 py-1.5 fw-medium shadow-sm btn-custom-blue">
+                <button onclick="openEmployeeEditModal('@emp.UserId', false)" class="btn btn-custom-blue d-inline-flex align-items-center gap-2 px-3 py-1.5 fw-medium shadow-sm">
                     <i class="fa-regular fa-pen-to-square"></i>
                     <span>Edit</span>
-                </label>
+                </button>
             </td>
         </tr>
     }

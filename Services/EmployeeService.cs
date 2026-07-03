@@ -264,6 +264,54 @@ namespace HRMS.Services
                 return false;
             }
         }
+
+        /// <summary>
+        /// Updates employee account status or department head assignments within a database transaction.
+        /// </summary>
+        /// <param name="model">The view model containing updated data.</param>
+        /// <returns>True if the transaction successfully commits ; otherwise, false.</returns>
+        public async Task<bool> UpdateEmployeeAsync(HRUpdateViewModel model)
+        {
+            using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                var user = await _context.Set<User>().FindAsync(model.User_Id);
+                if (user == null) return false;
+
+                user.Dept_Id = model.ManagedDeptId ?? user.Dept_Id;
+                user.Is_Active = (model.AccountStatus == "Active");
+                user.updated_at = DateTime.UtcNow;
+
+                if (model.ManagedDeptId.HasValue)
+                {
+                    var dept = await _context.Departments.FindAsync(model.ManagedDeptId);
+                    if (dept != null)
+                    {
+                        if (model.IsDepartmentHead)
+                        {
+                            dept.DeptHeadUserId = user.User_Id;
+                        }
+                        else if (dept.DeptHeadUserId == user.User_Id)
+                        {
+                            dept.DeptHeadUserId = null; 
+                        }
+                        dept.updated_at = DateTime.UtcNow;
+                    }
+                }
+                await _context.SaveChangesAsync();
+
+                await _context.Entry(user).Reference(u => u.Department).LoadAsync();
+                await transaction.CommitAsync();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                Console.WriteLine(ex.Message);
+                return false;
+            }
+        }
+
         #endregion
 
         #region Profile
@@ -272,16 +320,19 @@ namespace HRMS.Services
         /// </summary>
         /// <param name="userId">The logged in employee ID.</param>
         /// <returns>The view for the Profile.</returns>
-        public async Task<ProfileViewModel> GetProfileDataAsync(int userId)
+        public async Task<ProfileViewModel> GetProfileDataAsync(int accountId)
         {
-            var user = await _context.Users
-                .Include(u => u.Department)
-                .FirstOrDefaultAsync(u => u.User_Id == userId);
-
-            if (user == null) return null;
-
             var userAccount = await _context.UserAccounts
-                .FirstOrDefaultAsync(ua => ua.User_Id == userId);
+                                    .Include(ua => ua.User) 
+                                    .ThenInclude(u => u.Department) 
+                                    .FirstOrDefaultAsync(ua => ua.Account_Id == accountId);
+
+            if (userAccount == null || userAccount.User == null)
+            {
+                return null;
+            }
+
+            var user = userAccount.User;
 
             return new ProfileViewModel
             {
@@ -348,6 +399,15 @@ namespace HRMS.Services
                                  .Select(d => d.DepartmentName)
                                  .Distinct()
                                  .ToListAsync();
+        }
+
+        /// <summary>
+        /// Retrieves a collection of all departments registered within the database.
+        /// </summary>
+        /// <returns>A collection containing all department records.</returns>
+        public async Task<IEnumerable<Department>> GetAllDepartmentsAsync()
+        {
+            return await _context.Departments.ToListAsync();
         }
 
         // <summary>

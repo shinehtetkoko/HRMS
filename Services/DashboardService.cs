@@ -35,7 +35,7 @@ namespace HRMS.Services
 
             viewModel.RegisteredHRs = hrUsers.Select(h => new HRUserViewModel
             {
-                HRId = $"HR{h.User_Id:D2}",
+                HRId = $"HR{h.User_Id:D3}",
                 HRName = h.User != null ? h.User.User_Name : "Unknown",
                 DepartmentName = (h.User != null && h.User.Department != null) ? h.User.Department.DepartmentName : "N/A",
                 Email = h.Email ?? "hr@hrsystem.com",

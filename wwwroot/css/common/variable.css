@@ -80,6 +80,45 @@
     border-radius: 6px;
 }
 
+/*pagination btn*/
+.btn-pagination {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    text-decoration: none;
+    transition: all 0.2s;
+    cursor: pointer;
+    background-color: transparent;
+    color: #6c757d;
+}
+
+    .btn-pagination.active {
+        background-color: #0d6efd;
+        color: white;
+        border-color: #0d6efd;
+    }
+
+    .btn-pagination.inactive {
+        background-color: white;
+        color: #212529;
+        border: 1px solid #dee2e6;
+    }
+
+    .btn-pagination:disabled {
+        cursor: not-allowed !important;
+        opacity: 0.5 !important;
+        background-color: transparent !important;
+    }
+
+.btn-group {
+    display: flex;
+    gap: 0.25rem;
+}
+
 /*active status, present status*/
 .green-pill {
     width: 76px;

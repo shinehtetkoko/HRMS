@@ -71,7 +71,7 @@ namespace HRMS.Controllers
                 return RedirectToAction("Login");
             }
 
-            ViewBag.ErrorMessage = result.Message;
+            ModelState.AddModelError(String.Empty, result.Message);
             ViewBag.UserEmail = model.Email;
             return View(model);
         }

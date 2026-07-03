@@ -21,19 +21,18 @@
     <input type="checkbox" id="editToggle-@Model.User_Id" class="popup-toggle-checkbox d-none" />
 
     <div class="custom-popup-overlay">
-        <div class="edit-modal-custom-card bg-white w-100 rounded-3 shadow-lg border p-4 p-md-5 position-relative text-start"
-             style="max-width: 55rem; max-height: 90vh; overflow-y: auto;">
+        <div class="edit-modal-custom-card bg-white w-100 rounded-3 shadow-lg border p-4 p-md-5 position-relative text-start">
             <form id="frmUpdateEmployee" class="m-0" onsubmit="submitEmployeeUpdate(event)">
 
                 @if (isMyTeam)
                 {
                     <h3 class="fs-5 fw-bold text-dark mb-1">View Profile</h3>
-                    <p class="small text-secondary mb-0">Detailed view of the employee profile information.</p>
+                    <p class="small text-secondary mb-3">Detailed view of the employee profile information.</p>
                 }
                 else
                 {
                     <h3 class="fs-5 fw-bold text-dark mb-1">Edit Profile</h3>
-                    <p class="small text-secondary mb-0">Update employee information and save changes.</p>
+                    <p class="small text-secondary mb-3">Update employee information and save changes.</p>
                 }
 
                 <div class="row g-3 small">
@@ -77,7 +76,6 @@
                         <select disabled class="form-select form-select-sm bg-light text-secondary border-light-subtle py-1.5 cursor-not-allowed">
                             <option value="0" selected="@(Model.Married_Status == 0 ? "selected" : null)">Single</option>
                             <option value="1" selected="@(Model.Married_Status == 1 ? "selected" : null)">Married</option>
-                            <option value="2" selected="@(Model.Married_Status == 2 ? "selected" : null)">Divorced</option>
                         </select>
                     </div>
 
@@ -116,15 +114,20 @@
                         <div class="col-12 my-2 hide-on-mytem">
                             <div class="p-3 bg-light border border-light-subtle rounded-3">
                                 <label class="d-flex align-items-center gap-2 user-select-none cursor-pointer">
-                                    <input type="checkbox" id="isDeptHeadEdit" class="form-check-input m-0 dept-head-checkbox">
+                                    <input type="checkbox" id="isDeptHeadEdit" onchange="toggleDeptSelect('isDeptHeadEdit', 'deptSelectEdit')" class="form-check-input m-0 dept-head-checkbox">
                                     <span class="text-dark fw-bold">Is Department Head?</span>
                                 </label>
 
                                 <div id="deptSelectEdit" class="d-none mt-2 ps-3 border-start border-2 border-light-subtle">
                                     <label class="form-label text-dark mb-1">└─ Select Department to Manage:</label>
-                                    <select class="form-select form-select-sm bg-white border-light-subtle">
-                                        <option value="IT" selected>IT Department</option>
-                                        <option value="UIUX">UI/UX Design Department</option>
+                                    <select id="targetDeptSelect" name="ManagedDeptId" class="form-select form-select-sm bg-light text-dark shadow-none py-2 fs-13">
+                                        @if (ViewBag.Departments != null)
+                                        {
+                                            foreach (var dept in ViewBag.Departments)
+                                            {
+                                                <option value="@dept.DepartmentId">@dept.DepartmentName</option>
+                                            }
+                                        }
                                     </select>
                                 </div>
                             </div>

@@ -40,5 +40,7 @@ namespace HRMS.Models.Employee
         public string? ResignDateStr { get; set; }
 
         public string? ResignReason { get; set; }
+        public bool IsDepartmentHead { get; set; } // New field
+        public int? ManagedDeptId { get; set; }
     }
 }
