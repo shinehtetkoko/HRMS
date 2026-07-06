@@ -2,17 +2,13 @@
 using HRMS.Interfaces;
 using HRMS.Models;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace HRMS.Services
 {
     /// <summary>
     /// Provides data retrieval operations and analytical processing logic for administrative team management dashboards.
     /// </summary>
-    public class MyTeamService : IMyTeamService
+    public class TeamService : ITeamService
     {
         private readonly AppDbContext _context;
 
@@ -20,7 +16,7 @@ namespace HRMS.Services
         /// Initializes a new instance of the <see cref="TeamService"/> class with context pipeline dependencies.
         /// </summary>
         /// <param name="context">The database context pipeline utilized for query execution targets.</param>
-        public MyTeamService(AppDbContext context)
+        public TeamService(AppDbContext context)
         {
             _context = context;
         }

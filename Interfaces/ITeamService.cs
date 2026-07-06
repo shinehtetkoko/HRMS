@@ -2,7 +2,7 @@
 
 namespace HRMS.Interfaces
 {
-    public interface IMyTeamService
+    public interface ITeamService
     {
         Task<MyTeamViewModel> GetMyTeamDashboardAsync(string status, string? selectedEmployeeId, int page);
     }

@@ -14,7 +14,7 @@ namespace HRMS.Controllers
     /// </summary>
     public class TeamController : Controller
     {
-        private readonly IMyTeamService _teamService;
+        private readonly ITeamService _teamService;
         private readonly AppDbContext _context;
 
         /// <summary>
@@ -22,7 +22,7 @@ namespace HRMS.Controllers
         /// </summary>
         /// <param name="teamService">The service layer handle utilized for team structural operations.</param>
         /// <param name="context">The database context instance used for data query executions.</param>
-        public TeamController(IMyTeamService teamService, AppDbContext context)
+        public TeamController(ITeamService teamService, AppDbContext context)
         {
             _teamService = teamService;
             _context = context;
