@@ -17,7 +17,7 @@
         <form id="checkForm" method="post" enctype="multipart/form-data" class="text-sm" onsubmit="event.preventDefault();">
 
             <div class="row align-items-center mb-4">
-                <label class="col-sm-4 fw-semibold mb-2 mb-sm-0" ">Work Location:</label>
+                <label class="col-sm-4 fw-semibold mb-2 mb-sm-0" >Work Location:</label>
                 <div class="col-sm-8 d-flex align-items-center gap-4 fw-medium">
                     <label class="d-flex align-items-center gap-2">
                         <input type="radio" name="workLocation" value="office" checked onchange="toggleLocation()" class="form-check-input mt-0">
@@ -57,24 +57,25 @@
             <div id="locationSection" class="row mb-4 d-none">
                 <label class="col-sm-4 fw-semibold mb-2 mb-sm-2 pt-1">Location Details:</label>
                 <div class="col-sm-8">
-                    <textarea id="locationDetails" rows="3" placeholder="Enter location details..."
+                    <textarea id="locationDetails" rows="3" placeholder=""
                               class="form-control bg-white border border-secondary border-opacity-25"></textarea>
                     <div id="location-error" class="text-danger small mt-2 d-none">Location details required for Field work.</div>    
+                    <div id="location-length-error" class="text-danger small mt-2 d-none">Location details must be 50 characters or less.</div>
                 </div>
             </div>
 
             <div class="pt-2 row g-3">
                 <div class="col-6">
                     <button type="button" id="checkInBtn"   
-                            class="btn w-100 text-white fw-bold py-3 text-uppercase shadow-sm @(ViewBag.IsAlreadyCheckedIn ? "opacity-50" : "")"
+                            class="btn w-100 text-white fw-bold py-3 text-uppercase shadow-sm"
                             @(ViewBag.IsAlreadyCheckedIn ? "disabled" : "") onclick="validateCheckIn()">Check In    
                     </button>
                 </div>
 
                 <div class="col-6">
                     <button type="button" id="checkOutBtn"
-                            class="btn w-100 text-white fw-bold py-3 text-uppercase @(!ViewBag.IsAlreadyCheckedIn ? "opacity-50" : "")"
-                            @(!ViewBag.IsAlreadyCheckedIn ? "disabled" : "")
+                            class="btn w-100 text-white fw-bold py-3 text-uppercase"
+                            @(!ViewBag.IsAlreadyCheckedIn || ViewBag.IsAlreadyCheckedOut ? "disabled" : "")
                             onclick="validateCheckOut()">Check Out</button> 
                 </div>
             </div>

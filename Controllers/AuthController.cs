@@ -71,7 +71,15 @@ namespace HRMS.Controllers
                 return RedirectToAction("Login");
             }
 
-            ModelState.AddModelError(String.Empty, result.Message);
+            if (result.Message == "Current password is wrong.")
+            {
+                ModelState.AddModelError(nameof(model.CurrentPassword), result.Message);
+            }
+            else
+            {
+                ModelState.AddModelError(string.Empty, result.Message);
+            }
+
             ViewBag.UserEmail = model.Email;
             return View(model);
         }
@@ -125,7 +133,7 @@ namespace HRMS.Controllers
 
             if (!result.Success)
             {
-                ModelState.AddModelError(string.Empty, result.Message);
+                ModelState.AddModelError("Input.Password", result.Message);
                 return View(model);
             }
 
@@ -203,7 +211,7 @@ namespace HRMS.Controllers
 
             await _emailService.SendResetPasswordEmailAsync(email, resetLink ?? "");
 
-            return Ok(new { success = true, message = "Reset link has been successfully sent to your email!" });
+            return Ok(new { success = true, message = "If an account exists, a reset link has been sent." });
         }
 
         /// <summary>

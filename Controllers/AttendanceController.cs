@@ -47,10 +47,13 @@ namespace HRMS.Controllers
             var todayUtc = DateTime.UtcNow.Date;
 
             var history = await _attendanceService.GetAttendanceHistoryAsync(currentUserId, currentMonth, currentYear);
+            var todayAttendance = history.FirstOrDefault(a => a.Attendance_Date.Date == todayUtc);
 
-            bool isAlreadyCheckedIn = history.Any(a => a.Attendance_Date.Date == todayUtc);
+            bool isAlreadyCheckedIn = todayAttendance != null;
+            bool isAlreadyCheckedOut = todayAttendance != null && todayAttendance.Check_Out != null;
 
             ViewBag.IsAlreadyCheckedIn = isAlreadyCheckedIn;
+            ViewBag.IsAlreadyCheckedOut = isAlreadyCheckedOut;
 
             return View();
         }
@@ -61,7 +64,7 @@ namespace HRMS.Controllers
         /// <param name="model">The check-in data payload holding locations and attachments details.</param>
         /// <returns>A JSON response indicating success or failure status.</returns>
         [HttpPost]
-        public async Task<IActionResult> DailyCheckIn(DailyCheckInViewModel model)
+        public async Task<IActionResult> DailyCheckIn([FromForm] DailyCheckInViewModel model)
         {
             if (!ModelState.IsValid)
             {

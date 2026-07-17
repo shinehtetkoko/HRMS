@@ -46,6 +46,11 @@ namespace HRMS.Services
                     return (false, "You are already checked in for today!");
                 }
 
+                if (!string.IsNullOrWhiteSpace(locationDetails) && locationDetails.Length > 50)
+                {
+                    return (false, "Location details must be 50 characters or less.");
+                }
+
                 string? attachmentPath = null;
                 if (attachment != null && attachment.Length > 0)
                 {

@@ -124,6 +124,59 @@ if (passwordForm) {
         }
     });
 }
+
+const emailInput = document.getElementById('email');
+const passwordInput = document.getElementById('password');
+
+function clearLoginError() {
+    const validationMessage =
+        document.querySelector('[data-valmsg-for="Input.Password"]');
+
+    if (validationMessage) {
+        validationMessage.textContent = '';
+    }
+}
+
+if (emailInput) {
+    emailInput.addEventListener('input', clearLoginError);
+}
+
+if (passwordInput) {
+    passwordInput.addEventListener('input', clearLoginError);
+}
+
+const serverErrorBanner = document.getElementById('serverErrorBanner');
+function hideServerErrorBanner() {
+    if (serverErrorBanner) {
+        serverErrorBanner.classList.add('d-none');
+    }
+}
+
+const currentPassword = document.getElementById('current-password');
+
+if (currentPassword) {
+    currentPassword.addEventListener('input', function () {
+
+        const validationMessage =
+            document.querySelector('[data-valmsg-for="CurrentPassword"]');
+
+        if (validationMessage) {
+            validationMessage.textContent = '';
+            validationMessage.style.display = 'none';
+        }
+        hideServerErrorBanner();
+    });
+}
+
+const newPasswordInput = document.getElementById('new-password');
+if (newPasswordInput) {
+    newPasswordInput.addEventListener('input', hideServerErrorBanner);
+}
+
+const confirmPasswordInput = document.getElementById('confirm-password');
+if (confirmPasswordInput) {
+    confirmPasswordInput.addEventListener('input', hideServerErrorBanner);
+}
 //-----------End Password Modifications-------------
 
 //--------Start Account Recovery (Forgot)-----------
@@ -137,6 +190,10 @@ async function handleResetRequest(event) {
     const form = event.target;
     const submitBtn = document.getElementById('submitBtn');
     const successBanner = document.getElementById('successBanner');
+
+    if (successBanner) {
+        successBanner.classList.add('d-none');
+    }
 
     submitBtn.disabled = true;
     submitBtn.innerText = "Sending Link...";

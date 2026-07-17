@@ -10,7 +10,15 @@ using Hangfire.PostgreSql;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllersWithViews();
+// GLOBAL AUTHORIZATION FILTER CONFIGURATION
+// ==========================================
+builder.Services.AddControllersWithViews(options =>
+{
+    var policy = new AuthorizationPolicyBuilder()
+                     .RequireAuthenticatedUser()
+                     .Build();
+    options.Filters.Add(new AuthorizeFilter(policy));
+});
 builder.Services.AddRazorPages();
 
 // Dependency Injection Registered
@@ -18,6 +26,7 @@ builder.Services.AddScoped<ICompanyService, CompanyService>();
 builder.Services.AddScoped<IAttendanceService, AttendanceService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<BackgroundJobService>();
 builder.Services.AddScoped<IEmployeeService, EmployeeService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<ITeamService, TeamService>();
@@ -42,19 +51,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString));
 
 builder.Services.AddHangfire(config => { config.UsePostgreSqlStorage(connectionString); });
-
-// GLOBAL AUTHORIZATION FILTER CONFIGURATION
-// ==========================================
-builder.Services.AddControllersWithViews(options =>
-{
-    var policy = new AuthorizationPolicyBuilder()
-                     .RequireAuthenticatedUser()
-                     .Build();
-    options.Filters.Add(new AuthorizeFilter(policy));
-});
-
-builder.Services.AddControllersWithViews();
-builder.Services.AddRazorPages();
+builder.Services.AddHangfireServer();
 
 // AUTHENTICATION (COOKIE) SERVICES
 // ==========================================
@@ -108,5 +105,11 @@ using (var scope = app.Services.CreateScope())
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Auth}/{action=Login}/{id?}");
+
+RecurringJob.AddOrUpdate<BackgroundJobService>(
+    "delete-fake-accounts",
+    service => service.DeleteFakeAccountsJobAsync(),
+    Cron.Daily
+);
 
 app.Run();
