@@ -12,7 +12,11 @@ namespace HRMS.Interfaces
 
         Task<(bool Success, string Message)> UpdateCompanyProfileAsync(CompanyProfileViewModel model);
 
-        Task<bool> ConfigurePublicHolidaysAsync(HolidayViewModel model, int userId);
+        Task<String> ConfigurePublicHolidaysAsync(HolidayViewModel model, int userId);
+        
+        Task<string> UpdatePublicHolidaysAsync(HolidayViewModel model, int userId);
+
+        Task<bool> DeletePublicHolidayAsync(int holidayId);
 
         Task<List<PublicHoliday>> GetAllPublicHolidaysAsync();
     }

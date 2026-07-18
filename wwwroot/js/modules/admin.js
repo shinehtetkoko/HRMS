@@ -188,7 +188,7 @@ async function openHRDirectoryEditModal(userId, isHRDirectory = false, isMyTeam 
 /**
  * Closes the active profile edit popup panel and resets container content.
  */
-function closeHRDirectoryEditModal() {
+function closeHRDirectoryEditModal(userId) {
     const toggle = document.getElementById(`editToggle-${userId}`);
     if (toggle) {
         toggle.checked = false;

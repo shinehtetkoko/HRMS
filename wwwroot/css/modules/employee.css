@@ -26,12 +26,10 @@
     overflow-y: auto;
 }
 
-/*profile form container*/
 .profile-form-container {
     max-width: 900px;
 }
 
-/*pop up card*/
 .profile-modal-custom-card {
     max-width: 1024px;
     background-color: #f9fafb !important;
@@ -58,7 +56,6 @@
     transition: all 0.2s ease-in-out;
 }
 
-/*pending request*/
 .pending-pill {
     width: 130px;
     padding: 3px 10px;
@@ -68,7 +65,6 @@
     border-color: #fed7aa !important;
 }
 
-/*edit btn*/
 .btn-custom-blue {
     font-size: 0.9em;
     background-color: #eff6ff !important; 
@@ -84,6 +80,21 @@
     border-color: #bfdbfe !important;
 }
 
+.btn-custom-red {
+    font-size: 0.9em;
+    background-color: #fef2f2 !important; 
+    border: 1px solid #fecaca !important; 
+    color: #b91c1c !important; 
+    border-radius: 0.5rem !important;
+    transition: all 0.2s ease-in-out !important;
+}
+
+.btn-custom-red:hover {
+    background-color: #fee2e2 !important;
+    border-color: #f87171 !important;
+    color: #991b1b !important;
+}
+
 .resign-field {
     background-color: #fef2f2;
 }
@@ -93,7 +104,6 @@
     letter-spacing: 0.5px;
 }
 
-/*profile request popup*/
 .custom-th-style {
     font-size: 0.875rem !important;
     background-color: #f8fafc !important;

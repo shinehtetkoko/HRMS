@@ -21,6 +21,7 @@ namespace HRMS.Models.Employee
         public int Married_Status { get; set; }
 
         public string Position { get; set; } = string.Empty;
+        public int? Dept_Id { get; set; }
 
         public string DepartmentName { get; set; } = string.Empty;
 

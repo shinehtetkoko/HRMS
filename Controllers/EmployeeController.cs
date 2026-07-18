@@ -67,11 +67,11 @@ namespace HRMS.Controllers
             }
 
             request.UserId = loggedInUserId;
-            bool isSaved = await _employeeService.SubmitProfileUpdateRequestAsync(request);
+            string? errorMessage = await _employeeService.SubmitProfileUpdateRequestAsync(request);
 
-            if (!isSaved)
+            if (errorMessage != null)
             {
-                TempData["ErrorMessage"] = "Please fill out at least one field to update your profile.";
+                TempData["ErrorMessage"] = errorMessage;
                 return RedirectToAction("Profile");
             }
 
@@ -83,7 +83,7 @@ namespace HRMS.Controllers
         private bool TryGetLoggedInUserId(out int accountId)
         {
             accountId = 0;
-            var userIdClaim = User.FindFirst("UserId")?.Value;
+            var userIdClaim = User.FindFirst("AccountId")?.Value;
             return !string.IsNullOrWhiteSpace(userIdClaim) && int.TryParse(userIdClaim, out accountId);
         }
 
@@ -100,7 +100,7 @@ namespace HRMS.Controllers
         [Authorize(Roles = "HR")]
         public async Task<IActionResult> EmployeeDirectory(string status = "Active", string department = "All", int page = 1)
         {
-            int pageSize = 1; 
+            int pageSize = 10; 
 
             var pagedResult = await _employeeService.GetFilteredEmployeesAsync(status, department, page, pageSize);
 
@@ -133,7 +133,7 @@ namespace HRMS.Controllers
         [Authorize(Roles = "HR")]
         public async Task<IActionResult> GetFilteredEmployees(string status = "Active", string department = "All", int page = 1)
         {
-            int pageSize = 1;
+            int pageSize = 10;
             var pagedResult = await _employeeService.GetFilteredEmployeesAsync(status, department, page, pageSize);
 
             return PartialView("_EmployeeTablePartial", pagedResult.Items);
@@ -159,6 +159,23 @@ namespace HRMS.Controllers
         }
 
         /// <summary>
+        /// Downloads the Excel import template for employee bulk registration if the file physical asset exists.
+        /// </summary>
+        /// <returns>A physical file stream payload response containing the OpenXML spreadsheet workbook, or an HTTP 404 response.</returns>
+        public IActionResult DownloadTemplate()
+        {
+            var filePath = _employeeService.GetTemplateFilePath();
+
+            if (!System.IO.File.Exists(filePath))
+            {
+                return NotFound("Template file not found.");
+            }
+
+            var fileBytes = System.IO.File.ReadAllBytes(filePath);
+            return File(fileBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Employee_Import_Template.xlsx");
+        }
+
+        /// <summary>
         /// Register employees with excel file
         /// </summary>
         /// <param name="file">The uploaded Excel file containing employee information.</param>
@@ -168,25 +185,37 @@ namespace HRMS.Controllers
         [Authorize(Roles = "HR")]
         public async Task<IActionResult> Import(IFormFile file)
         {
-            if (file == null || file.Length == 0) return BadRequest("File is empty");
+            if (file == null || file.Length == 0) return Json(new { success = false, message = "File is empty" });
             try
             {
                 var result = await _employeeService.ReadExcelAsync(file);
-                var importResult = await _employeeService.ImportEmployeesFromExcel(result.ValidData);
-                var allErrors = result.Errors.Concat(importResult.Errors).ToList();
-
-                if (allErrors.Any())
+                if (result.Errors.Any())
                 {
-                    var stream = _employeeService.GenerateErrorExcel(allErrors);
-                    string fileName = $"ErrorReport_{DateTime.Now:yyyyMMddHHmmss}.xlsx";
-                    return File(stream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
+                    var firstError = result.Errors.First().ErrorMessage;
+                    var formatErrorMessages = new[] { "Invalid Template" };
+                    bool isFormatInvalid = result.Errors.Any(e => formatErrorMessages.Any(msg => e.ErrorMessage.Contains(msg)));
+
+                    if (isFormatInvalid)
+                    {
+                        Response.Headers.Add("X-Import-Error-Type", "InvalidFormat");
+                        var stream = _employeeService.GenerateErrorExcel(result.Errors);
+                        return File(stream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "ErrorReport.xlsx");
+                    }
+                    return Json(new { success = false, message = result.Errors.First().ErrorMessage });
+                }
+
+                var importResult = await _employeeService.ImportEmployeesFromExcel(result.ValidData);
+                if (importResult.Errors.Any())
+                {
+                    var stream = _employeeService.GenerateErrorExcel(importResult.Errors);
+                    return File(stream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"ErrorReport_{DateTime.Now:yyyyMMddHHmmss}.xlsx");
                 }
 
                 return Json(new { success = true, message = "Import completed successfully." });
             }
             catch (Exception ex)
             {
-                return BadRequest(ex.Message);
+                return Json(new { success = false, message = "An error occurred: " + ex.Message });
             }
         }
 

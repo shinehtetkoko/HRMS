@@ -6,6 +6,8 @@ namespace HRMS.Models.Holiday
 {
     public class HolidayViewModel
     {
+        public int Holiday_Id { get; set; }
+
         [Required]
         public string Holiday_Name { get; set; }
 
