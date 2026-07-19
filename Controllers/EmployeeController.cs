@@ -117,6 +117,8 @@ namespace HRMS.Controllers
                 HRDirectoryList = new List<HRMS.Models.Admin.HRDirectoryViewModel>(),
 
                 EmployeeDirectoryList = pagedResult.Items,
+
+                PagedResult = pagedResult
             };
 
             return View(myViewModel);
@@ -136,7 +138,7 @@ namespace HRMS.Controllers
             int pageSize = 10;
             var pagedResult = await _employeeService.GetFilteredEmployeesAsync(status, department, page, pageSize);
 
-            return PartialView("_EmployeeTablePartial", pagedResult.Items);
+            return PartialView("_EmployeeTablePartial", pagedResult);
         }
 
         /// <summary>
@@ -189,25 +191,22 @@ namespace HRMS.Controllers
             try
             {
                 var result = await _employeeService.ReadExcelAsync(file);
-                if (result.Errors.Any())
-                {
-                    var firstError = result.Errors.First().ErrorMessage;
-                    var formatErrorMessages = new[] { "Invalid Template" };
-                    bool isFormatInvalid = result.Errors.Any(e => formatErrorMessages.Any(msg => e.ErrorMessage.Contains(msg)));
 
-                    if (isFormatInvalid)
-                    {
-                        Response.Headers.Add("X-Import-Error-Type", "InvalidFormat");
-                        var stream = _employeeService.GenerateErrorExcel(result.Errors);
-                        return File(stream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "ErrorReport.xlsx");
-                    }
-                    return Json(new { success = false, message = result.Errors.First().ErrorMessage });
+                bool isTemplateInvalid = result.Errors.Any(e => e.ErrorMessage.Contains("Invalid Template"));
+                if (isTemplateInvalid)
+                {
+                    Response.Headers.Add("X-Import-Error-Type", "InvalidFormat");
+                    var stream = _employeeService.GenerateErrorExcel(result.Errors);
+                    return File(stream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "ErrorReport.xlsx");
                 }
 
                 var importResult = await _employeeService.ImportEmployeesFromExcel(result.ValidData);
-                if (importResult.Errors.Any())
+
+                var allErrors = result.Errors.Concat(importResult.Errors).ToList();
+
+                if (allErrors.Any())
                 {
-                    var stream = _employeeService.GenerateErrorExcel(importResult.Errors);
+                    var stream = _employeeService.GenerateErrorExcel(allErrors);
                     return File(stream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"ErrorReport_{DateTime.Now:yyyyMMddHHmmss}.xlsx");
                 }
 

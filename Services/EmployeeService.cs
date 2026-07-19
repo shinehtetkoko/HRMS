@@ -811,7 +811,7 @@ namespace HRMS.Services
 
                 if (employeeRoleId == null) return (false, new List<EmployeeImportDtoViewModel> { new EmployeeImportDtoViewModel { ErrorMessage = "System Error: Role 'Employee' not found." } });
 
-                var dept = departments.FirstOrDefault(d => d.DepartmentName == dto.Department_Name);
+                var dept = departments.FirstOrDefault(d => d.DepartmentName.Trim().Equals(dto.Department_Name?.Trim(), StringComparison.OrdinalIgnoreCase));
                 if (dept == null) errors.Add("Department not found");
 
                 if (string.IsNullOrEmpty(dto.User_Ph_No)) errors.Add("Phone Number is required");

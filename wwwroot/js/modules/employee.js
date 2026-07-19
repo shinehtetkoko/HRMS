@@ -40,39 +40,21 @@ document.addEventListener("DOMContentLoaded", function () {
  */
 document.addEventListener("DOMContentLoaded", function () {
     const $ = id => document.getElementById(id);  
-    const tableBody = $("employeeTableBody");
-    if (!tableBody) return;
-
-    function loadEmployeeData(page=1) {
-        const statusSelect = document.getElementById("statusSelect");
-        const deptSelect = document.getElementById("deptSelect");
-
-        const status = statusSelect ? statusSelect.value : "Active";
-        const dept = deptSelect ? deptSelect.value : "All";
-
-        fetch(`/Employee/GetFilteredEmployees?status=${status}&department=${dept}&page=${page}`)
-            .then(response => response.text()) 
-            .then(html => {
-                tableBody.innerHTML = html;
-
-                const exportBtn = document.getElementById("exportExcelBtn");
-                const hasRecords = document.querySelectorAll("#employeeTableBody tr").length > 0
-                    && !document.querySelector("#employeeTableBody tr td[colspan]");
-
-                if (exportBtn) {
-                    exportBtn.disabled = !hasRecords;
-                }
-            })
-            .catch(error => console.error("Error loading data:", error));
+    const filterBtn = document.querySelector(".filter-btn");
+    if (filterBtn) {
+        filterBtn.addEventListener("click", function () {
+            const status = $("statusSelect")?.value || "Active";
+            const dept = $("deptSelect")?.value || "All";
+            window.location.href = `/Admin/EmployeeDirectory?status=${status}&department=${dept}&page=1`;
+        });
     }
 
-    document.querySelector(".filter-btn")?.addEventListener("click", loadEmployeeData);
-
-    document.querySelector(".reset-btn")?.addEventListener("click", () => {
-        if ($("statusSelect")) $("statusSelect").value = "Active";
-        if ($("deptSelect")) $("deptSelect").value = "All";
-        loadEmployeeData();
-    });
+    const resetBtn = document.querySelector(".reset-btn");
+    if (resetBtn) {
+        resetBtn.addEventListener("click", function () {
+            window.location.href = '/Admin/EmployeeDirectory?status=Active&department=All&page=1';
+        });
+    }
 
     $("exportExcelBtn")?.addEventListener("click", () => {
         const status = $("statusSelect")?.value || "Active";
