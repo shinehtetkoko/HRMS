@@ -34,16 +34,27 @@ function validateCheckIn() {
     const attachmentError = document.getElementById("attachment-error");
     const fileTypeError = document.getElementById("filetype-error");
     const locationError = document.getElementById("location-error");
+    const locationLengthError = document.getElementById("location-length-error");
 
     if (attachmentError) attachmentError.classList.add("d-none");
     if (fileTypeError) fileTypeError.classList.add("d-none");
     if (locationError) locationError.classList.add("d-none");
+    if (locationLengthError) locationLengthError.classList.add("d-none");
+
+    const locationDetails = document.getElementById("locationDetails");
+    const locationText = locationDetails ? locationDetails.value.trim() : "";
+
+    if (locationText.length > 50) {
+        if (locationLengthError) locationLengthError.classList.remove("d-none");
+        if (locationDetails) locationDetails.classList.add("is-invalid");
+        return;
+    } else {
+        if (locationDetails) locationDetails.classList.remove("is-invalid");
+    }
 
     if (selected !== "office") {
         const file = document.getElementById("fileInput");
-        const locationDetails = document.getElementById("locationDetails");
-        const locationText = locationDetails ? locationDetails.value.trim() : "";
-
+        
         if (locationText === "") {
             if (locationError) locationError.classList.remove("d-none");
             return;
@@ -68,9 +79,10 @@ function validateCheckIn() {
 
     const checkInModeObj = document.getElementById("checkInMode");
     formData.append("CheckInMode", checkInModeObj ? checkInModeObj.value : "Standard");
+    formData.append("LocationDetails", locationText);
 
-    const locationDetailsObj = document.getElementById("locationDetails");
-    formData.append("LocationDetails", locationDetailsObj ? locationDetailsObj.value.trim() : "");
+    // const locationDetailsObj = document.getElementById("locationDetails");
+    // formData.append("LocationDetails", locationDetailsObj ? locationDetailsObj.value.trim() : "");
 
     const fileObj = document.getElementById("fileInput");
     if (fileObj && fileObj.files.length > 0) {
@@ -110,7 +122,12 @@ function validateCheckIn() {
  * Processes the daily check-out request after user confirmation.
  */
 function validateCheckOut() {
+
+    const checkOutBtn = document.getElementById("checkOutBtn");
+    checkOutBtn.disabled = true;
+
     if (!confirm("Are you sure you want to check out for today?")) {
+        checkOutBtn.disabled = false;
         return;
     }
 
@@ -124,13 +141,16 @@ function validateCheckOut() {
         .then(data => {
             if (data.success) {
                 alert(data.message);
+                checkOutBtn.disabled = true;
                 window.location.href = '/Attendance/AttendanceHistory';
             } else {
                 alert(data.message);
+                checkOutBtn.disabled = false;
             }
         })
         .catch(error => {
             alert("Unexpected error during check-out connection!");
+            checkOutBtn.disabled = false;
         });
 }
 

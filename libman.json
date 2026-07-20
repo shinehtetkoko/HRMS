@@ -1,10 +1,15 @@
 {
-    "version": "3.0",
-    "defaultProvider": "unpkg",
-    "libraries": [
-        {
-            "library": "@fortawesome/fontawesome-free@6.5.0",
-            "destination": "wwwroot/lib/font-awesome"
-        }
-    ]
+  "version": "3.0",
+  "defaultProvider": "unpkg",
+  "libraries": [
+    {
+      "library": "@fortawesome/fontawesome-free@6.5.0",
+      "destination": "wwwroot/lib/font-awesome"
+    },
+    {
+      "provider": "cdnjs",
+      "library": "jquery.mask@1.14.16",
+      "destination": "wwwroot/lib/jquery-mask"
+    }
+  ]
 }

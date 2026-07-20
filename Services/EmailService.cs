@@ -8,9 +8,24 @@ namespace HRMS.Services
 {
     public class EmailService : IEmailService
     {
-        // Company mail
-        private readonly string _fromEmail = "yinwailwin820@gmail.com"; // Company mail
-        private readonly string _fromPassword = "hqzf jdbq xvfi cnhe"; // App password 
+        private readonly IConfiguration _configuration;
+
+        private readonly string _host;
+        private readonly int _port;
+        private readonly string _user;
+        private readonly string _pass;
+        private readonly string _from;
+
+        public EmailService(IConfiguration configuration)
+        {
+            _configuration = configuration;
+
+            _host = _configuration["SmtpSettings:Host"] ?? "smtp.gmail.com";
+            _port = int.TryParse(_configuration["SmtpSettings:Port"], out var p) ? p : 587;
+            _user = _configuration["SmtpSettings:User"] ?? "";
+            _pass = _configuration["SmtpSettings:Pass"] ?? "";
+            _from = _configuration["SmtpSettings:From"] ?? "";
+        }
 
         #region Automated Notification Emails
         /// <summary>
@@ -23,16 +38,15 @@ namespace HRMS.Services
         {
             try
             {
-                using var smtpClient = new SmtpClient("smtp.gmail.com")
+                using var smtpClient = new SmtpClient(_host, _port)
                 {
-                    Port = 587,
-                    Credentials = new NetworkCredential(_fromEmail, _fromPassword),
+                    Credentials = new NetworkCredential(_user, _pass),
                     EnableSsl = true,
                 };
 
                 var mailMessage = new MailMessage
                 {
-                    From = new MailAddress(_fromEmail, "HRMS Admin System"),
+                    From = new MailAddress(_from, "HRMS Admin System"),
                     Subject = "Your HRMS Temporary Account One-Time Password",
 
                     Body = $@"
@@ -75,16 +89,16 @@ namespace HRMS.Services
         {
             try
             {
-                using var smtpClient = new SmtpClient("smtp.gmail.com")
+                using var smtpClient = new SmtpClient(_host, _port)
                 {
                     Port = 587,
-                    Credentials = new NetworkCredential(_fromEmail, _fromPassword),
+                    Credentials = new NetworkCredential(_user, _pass),
                     EnableSsl = true,
                 };
 
                 var mailMessage = new MailMessage
                 {
-                    From = new MailAddress(_fromEmail, "HRMS Security System"),
+                    From = new MailAddress(_from, "HRMS Security System"),
                     Subject = "HRMS Account Password Reset Request",
                     Body = $@"
                         <div style='font-family: Inter, sans-serif; max-width: 600px; margin: auto; padding: 25px; border: 1px solid #e2e8f0; border-radius: 8px;'>
@@ -98,7 +112,7 @@ namespace HRMS.Services
                                 </a>
                             </div>
 
-                            <p style='font-size: 13px; color: #64748b;'>This link is secure and will expire in <strong>2 hours</strong> for security reasons.</p>
+                            <p style='font-size: 13px; color: #64748b;'>This link is secure and will expire in <strong>1 hours</strong> for security reasons.</p>
                             <p style='font-size: 13px; color: #94a3b8; margin-top: -5px;'>If you did not request a password reset, please disregard this email safely.</p>
                             <hr style='border: 0; border-top: 1px solid #e2e8f0; margin: 20px 0;'>
                             <p style='font-size: 11px; color: #94a3b8; text-align: center;'>Lumi Tech HRMS System. All rights reserved.</p>

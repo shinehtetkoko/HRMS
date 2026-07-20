@@ -157,7 +157,7 @@
                     {
                         <div class="col-12 css-status-container">
                             <label class="form-label fw-bold text-dark mb-1">Account Status</label>
-                            <select id="empStatusEdit" onchange="toggleResignFields()" class="form-select form-select-sm bg-white border-secondary-subtle py-1.5">
+                            <select id="empStatusEdit" onchange="toggleEmployeeResignStatusFields()" class="form-select form-select-sm bg-white border-secondary-subtle py-1.5">
                                 <option value="Active" selected="@(Model.AccountStatus == "Active" ? "selected" : null)">Active</option>
                                 <option value="Resigned" selected="@(Model.AccountStatus == "Resigned" ? "selected" : null)">Resigned / Inactive</option>
                             </select>
@@ -168,11 +168,11 @@
                                 <div class="row g-3">
                                     <div class="col-12 col-md-6">
                                         <label class="form-label fw-bold text-danger mb-1">Resign Date <span class="text-danger">*</span></label>
-                                        <input type="date" id="txtResignDate" value="@Model.ResignDateStr" class="form-control form-control-sm bg-white border-secondary-subtle py-1.5">
+                                        <input type="date" id="txtResignDate" value="@Model.ResignDateStr" class="form-control form-control-sm bg-white border-secondary-subtle py-1.5" required>
                                     </div>
                                     <div class="col-12 col-md-6">
                                         <label class="form-label fw-bold text-danger mb-1">Reason for Resignation <span class="text-danger">*</span></label>
-                                        <textarea id="txtResignReason" name="txtResignReason" rows="1" placeholder="e.g., Better opportunity, Personal reasons" class="form-control form-control-sm bg-white border-secondary-subtle py-1.5 resize-none"></textarea>
+                                        <textarea id="txtResignReason" name="txtResignReason" rows="1" placeholder="e.g., Better opportunity, Personal reasons" class="form-control form-control-sm bg-white border-secondary-subtle py-1.5 resize-none" required></textarea>
                                     </div>
                                 </div>
                             </div>

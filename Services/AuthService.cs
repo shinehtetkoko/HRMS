@@ -5,6 +5,7 @@ using HRMS.Interfaces;
 using HRMS.Models.Auth;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 
 namespace HRMS.Services
 {
@@ -81,6 +82,22 @@ namespace HRMS.Services
             {
                 return (false, "Current password is wrong.");
             }
+
+            var regex = new Regex(
+               @"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,50}$"
+           );
+
+            if (!regex.IsMatch(model.NewPassword))
+            {
+                return (false,
+                    "Password must contain uppercase, lowercase, number and special character.");
+            }
+
+            if (BCrypt.Net.BCrypt.Verify(model.NewPassword, account.Password_Hash))
+            {
+                return (false, "New password cannot be same as current password.");
+            }
+
             account.Password_Hash = BCrypt.Net.BCrypt.HashPassword(model.NewPassword);
             account.Is_First_Login = false;
 
@@ -104,21 +121,28 @@ namespace HRMS.Services
                 return (false, "Email is required.", "");
             }
 
-            if (email.Equals("admin@lumi.com", StringComparison.OrdinalIgnoreCase))
-            {
-                return (false, "The Administrator account password cannot be reset via the public form.", "");
-            }
-
             var account = await _context.Set<UserAccount>().FirstOrDefaultAsync(e => e.Email == email);
+
             if (account == null)
             {
-                return (false, "This email address is not registered in our system.", "");
+                return (true, "If an account exists, a reset link has been sent.", "");
+            }
+
+            if (!string.IsNullOrEmpty(account.Password_Reset_Token) && account.Token_Expiry.HasValue && account.Token_Expiry > DateTime.UtcNow)
+            {
+                return (false, "A password reset request has already been submitted. Please check your email or wait until the current reset link expires.", "");
+            }
+
+            if (account.Role_Id == 1)
+            {
+                return (false,
+                    "The Administrator account password cannot be reset via the public form.", "");
             }
 
             string secureToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 
             account.Password_Reset_Token = secureToken;
-            account.Token_Expiry = DateTime.UtcNow.AddHours(2);
+            account.Token_Expiry = DateTime.UtcNow.AddHours(1);
 
             _context.Set<UserAccount>().Update(account);
             await _context.SaveChangesAsync();
@@ -157,9 +181,29 @@ namespace HRMS.Services
             var account = await _context.Set<UserAccount>()
                 .FirstOrDefaultAsync(u => u.Email == model.Email && u.Password_Reset_Token == model.Token);
 
-            if (account == null || account.Token_Expiry < DateTime.UtcNow)
+            if (account == null || !account.Token_Expiry.HasValue || account.Token_Expiry < DateTime.UtcNow)
             {
                 return (false, "Invalid or expired password reset session.");
+            }
+
+            if (model.NewPassword != model.ConfirmPassword)
+            {
+                return (false, "New Password and Confirm Password do not match.");
+            }
+
+            var regex = new Regex(
+                @"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,50}$"
+            );
+
+            if (!regex.IsMatch(model.NewPassword))
+            {
+                return (false,
+                    "Password must contain uppercase, lowercase, number and special character.");
+            }
+
+            if (BCrypt.Net.BCrypt.Verify(model.NewPassword, account.Password_Hash))
+            {
+                return (false, "New password cannot be same as old password.");
             }
 
             account.Password_Hash = BCrypt.Net.BCrypt.HashPassword(model.NewPassword);
