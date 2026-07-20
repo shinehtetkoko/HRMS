@@ -211,18 +211,6 @@ async function submitEmployeeUpdate(event) {
     const userId = parseInt(userIdEl?.value);
     const isDeptHead = isDeptHeadEl?.checked || false;
 
-    // let resignDate = null;
-    // let resignReason = null;
-    // if (empStatusEl.value === "Active") {
-    //     resignDate = resignDateEl?.value;
-    //     resignReason = resignReasonEl?.value;
-    // } else {
-    //     if (!resignDate || !resignReason) {
-    //         alert("Please fill in Resign Date and Reason.");
-    //         return;
-    //     }
-    // }
-
     let resignDate = resignDateEl?.value?.trim() || "";
     let resignReason = resignReasonEl?.value?.trim() || "";
 
