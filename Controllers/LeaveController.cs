@@ -44,18 +44,11 @@ namespace HRMS.Controllers
             {
                 await _leaveService.CreatePolicy(model);
                 var accountIdClaim = User.FindFirst("AccountId")?.Value;
-
                 if (!string.IsNullOrEmpty(accountIdClaim))
                 {
                     int performedAccountId = int.Parse(accountIdClaim);
-
-                    await _auditLogService.AddLogAsync(
-                        performedAccountId,
-                        model,
-                        "LeaveSetup",
-                        "Created");
+                    await _auditLogService.AddLogAsync(performedAccountId, model, "LeaveSetup", "Created");
                 }
-
                 return Json(new { success = true });
             }
             catch (Exception ex)
@@ -64,7 +57,6 @@ namespace HRMS.Controllers
             }
         }
         #endregion
-
 
         #region Leave Request
         /// <summary>
@@ -77,15 +69,56 @@ namespace HRMS.Controllers
         [HttpPost]
         public async Task<IActionResult> Apply([FromForm] LeaveRequestViewModel model)
         {
-
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
             if (string.IsNullOrEmpty(userIdClaim))
             {
                 return Json(new { success = false, message = "User not found." });
             }
             int uId = int.Parse(userIdClaim);
+            var user = await _context.Users.FindAsync(uId);
+            if (user != null)
+            {
+                DateTime today1 = DateTime.UtcNow.Date;
+                DateTime hireDate = user.Hired_Date;
+                int yearsSinceHire = today1.Year - hireDate.Year;
+                DateTime cycleStartDate = hireDate.AddYears(yearsSinceHire);
+                if (today1 < cycleStartDate)
+                {
+                    cycleStartDate = hireDate.AddYears(yearsSinceHire - 1);
+                }
+                DateTime cycleEndDate = cycleStartDate.AddYears(1);
+                DateTime startDateRequested = DateTime.Parse(model.StartDate);
+                if (startDateRequested.Date < cycleStartDate.Date || startDateRequested.Date >= cycleEndDate.Date)
+                {
+                    return Json(new { success = false, message = $"Leave is only allowed between {cycleStartDate:yyyy-MM-dd} and {cycleEndDate.AddDays(-1):yyyy-MM-dd}." });
+                }
+            }
             await _leaveService.EnsureLeaveBalanceExistsAsync(uId);
+            var hasPendingRequest = await _context.LeaveRequests.AnyAsync(r => r.User_Id == uId && r.Leave_Type_Id == model.LeaveTypeId && r.status == "Pending");
+            if (hasPendingRequest)
+            {
+                return Json(new { success = false, message = "You already have a pending request for this leave type." });
+            }
+            var startDate = DateTime.SpecifyKind(DateTime.Parse(model.StartDate).Date, DateTimeKind.Utc);
+            var endDate = DateTime.SpecifyKind(DateTime.Parse(model.EndDate).Date, DateTimeKind.Utc);
+            var isApprovedOverlap = await _context.LeaveRequests.AnyAsync(r => r.User_Id == uId && r.status.Trim() == "Approved" && (startDate <= r.end_date && endDate >= r.Start_Date));
+            if (isApprovedOverlap)
+            {
+                return Json(new { success = false, message = " The selected dates overlap with an approved leave request." });
+            }
+            var isPendingOverlap = await _context.LeaveRequests.AnyAsync(r => r.User_Id == uId && r.status.Trim() == "Pending" && (startDate <= r.end_date && endDate >= r.Start_Date));
+            if (isPendingOverlap)
+            {
+                return Json(new { success = false, message = " You already have a pending leave request for the selected dates." });
+            }
+            var leaveType = await _context.LeaveTypes.FindAsync(model.LeaveTypeId);
+            if (leaveType == null)
+            {
+                return Json(new { success = false, message = "Invalid leave type." });
+            }
+            string leaveName = leaveType.Leave_Name.Trim().ToLower();
+            string method = (leaveName == "medical" || leaveName == "maternity" || leaveName == "paternity") ? "Calendar" : "Working";
+            model.TotalDays = await _leaveService.CalculateLeaveDaysAsync(startDate, endDate, method, startDate.Year);
             var balance = await _context.LeaveBalances.Include(b => b.LeaveType).Where(b => b.User_Id == uId && b.Leave_Type_Id == model.LeaveTypeId).OrderByDescending(b => b.Year).FirstOrDefaultAsync();
             if (balance == null)
             {
@@ -105,7 +138,6 @@ namespace HRMS.Controllers
             {
                 return Json(new { success = false, message = "Invalid Start Date: You cannot select a date in the past." });
             }
-            var leaveType = await _context.LeaveTypes.FindAsync(model.LeaveTypeId);
             if (leaveType == null)
             {
                 return Json(new { success = false, message = "Invalid leave type." });
@@ -139,21 +171,7 @@ namespace HRMS.Controllers
             {
                 try
                 {
-                    var startDate = DateTime.SpecifyKind(DateTime.Parse(model.StartDate).Date, DateTimeKind.Utc);
-                    var endDate = DateTime.SpecifyKind(DateTime.Parse(model.EndDate).Date, DateTimeKind.Utc);
-
-                    var request = new LeaveRequest
-                    {
-                        User_Id = uId,
-                        Leave_Type_Id = model.LeaveTypeId,
-                        Start_Date = startDate,
-                        end_date = endDate,
-                        total_days = model.TotalDays,
-                        reason = model.Reason,
-                        status = "Pending",
-                        created_at = DateTime.UtcNow,
-                        attachment = uniqueFileName
-                    };
+                    var request = new LeaveRequest { User_Id = uId, Leave_Type_Id = model.LeaveTypeId, Start_Date = startDate, end_date = endDate, total_days = model.TotalDays, reason = model.Reason, status = "Pending", created_at = DateTime.UtcNow, attachment = uniqueFileName };
                     _context.LeaveRequests.Add(request);
                     balance.Used_Days += model.TotalDays;
                     balance.Remaining_Days -= model.TotalDays;
@@ -166,7 +184,6 @@ namespace HRMS.Controllers
                 catch (Exception ex)
                 {
                     await transaction.RollbackAsync();
-
                     var innerException = ex.InnerException != null ? ex.InnerException.Message : "No Inner Exception";
                     return Json(new { success = false, message = "Error: " + ex.Message + " | Inner: " + innerException });
                 }
@@ -181,9 +198,44 @@ namespace HRMS.Controllers
         [HttpPost]
         public async Task<IActionResult> Update([FromForm] LeaveRequestViewModel model)
         {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userIdClaim)) return Json(new { success = false, message = "User not found." });
+            int uId = int.Parse(userIdClaim);
             DateTime today = DateTime.UtcNow.Date;
-            DateTime start = DateTime.Parse(model.StartDate);
-            if (start.Date < today)
+            var user = await _context.Users.FindAsync(uId);
+            if (user != null)
+            {
+                DateTime hireDate = user.Hired_Date;
+                int yearsSinceHire = today.Year - hireDate.Year;
+                DateTime cycleStartDate = hireDate.AddYears(yearsSinceHire);
+
+                if (today < cycleStartDate)
+                {
+                    cycleStartDate = hireDate.AddYears(yearsSinceHire - 1);
+                }
+                DateTime cycleEndDate = cycleStartDate.AddYears(1);
+                DateTime startDateRequested = DateTime.Parse(model.StartDate);
+                if (startDateRequested.Date < cycleStartDate.Date || startDateRequested.Date >= cycleEndDate.Date)
+                {
+                    return Json(new { success = false, message = $"Leave is only allowed between {cycleStartDate:yyyy-MM-dd} and {cycleEndDate.AddDays(-1):yyyy-MM-dd}." });
+                }
+            }
+
+            // Check if the user already has a pending leave request for the target Leave Type (excluding the current request being updated)
+            var existingLeaveTypeRequest = await _context.LeaveRequests.AnyAsync(r =>
+                r.User_Id == uId &&
+                r.Leave_Request_Id != model.LeaveRequestId &&
+                r.Leave_Type_Id == model.LeaveTypeId &&
+                r.status.Trim().ToLower() == "pending");
+
+            if (existingLeaveTypeRequest)
+            {
+                return Json(new { success = false, message = "You already have a pending leave request for this leave type." });
+            }
+
+            DateTime startDate = DateTime.SpecifyKind(DateTime.Parse(model.StartDate).Date, DateTimeKind.Utc);
+            DateTime endDate = DateTime.SpecifyKind(DateTime.Parse(model.EndDate).Date, DateTimeKind.Utc);
+            if (startDate.Date < today)
             {
                 return Json(new { success = false, message = "You cannot select a date in the past." });
             }
@@ -194,46 +246,51 @@ namespace HRMS.Controllers
                     var request = await _context.LeaveRequests.FindAsync(model.LeaveRequestId);
                     if (request == null)
                     {
-                        return Json(new { success = false, message = "Request not found" });
+                        return Json(new { success = false, message = "Request not found." });
                     }
-                    if (request.status.Trim().Equals("Approved", StringComparison.OrdinalIgnoreCase))
+                    if (request.status.Trim().ToLower() == "approved")
                     {
                         return Json(new { success = false, message = "Approved leave cannot be modified." });
                     }
+                    var isOverlap = await _context.LeaveRequests.AnyAsync(r => r.User_Id == request.User_Id && r.Leave_Request_Id != model.LeaveRequestId && (r.status.Trim().ToLower() == "pending" || r.status.Trim().ToLower() == "approved") && startDate <= r.end_date && endDate >= r.Start_Date);
+                    if (isOverlap)
+                    {
+                        return Json(new { success = false, message = " The selected dates overlap with your existing leave request (Pending or Approved)." });
+                    }
+                    var leaveType = await _context.LeaveTypes.FindAsync(model.LeaveTypeId);
+                    string method = (leaveType.Leave_Name.Trim().ToLower() == "medical" || leaveType.Leave_Name.Trim().ToLower() == "maternity" || leaveType.Leave_Name.Trim().ToLower() == "paternity") ? "Calendar" : "Working";
+                    model.TotalDays = await _leaveService.CalculateLeaveDaysAsync(startDate, endDate, method, startDate.Year);
                     var oldBalance = await _context.LeaveBalances.Where(b => b.User_Id == request.User_Id && b.Leave_Type_Id == request.Leave_Type_Id).OrderByDescending(b => b.Year).FirstOrDefaultAsync();
                     if (oldBalance != null)
                     {
                         oldBalance.Used_Days -= request.total_days;
                         oldBalance.Remaining_Days += request.total_days;
-                        oldBalance.updated_at = DateTime.UtcNow;
                     }
                     var newBalance = await _context.LeaveBalances.Where(b => b.User_Id == request.User_Id && b.Leave_Type_Id == model.LeaveTypeId).OrderByDescending(b => b.Year).FirstOrDefaultAsync();
-                    if (newBalance == null)
+                    if (newBalance == null || model.TotalDays > newBalance.Remaining_Days)
                     {
-                        return Json(new { success = false, message = "Leave balance not found." });
-                    }
-                    if (model.TotalDays > newBalance.Remaining_Days)
-                    {
-                        return Json(new { success = false, message = $"Insufficient balance. Remaining days = {newBalance.Remaining_Days}" });
+                        return Json(new { success = false, message = "Insufficient leave balance." });
                     }
                     newBalance.Used_Days += model.TotalDays;
                     newBalance.Remaining_Days -= model.TotalDays;
                     newBalance.updated_at = DateTime.UtcNow;
                     request.Leave_Type_Id = model.LeaveTypeId;
-                    request.Start_Date = DateTime.SpecifyKind(DateTime.Parse(model.StartDate).Date, DateTimeKind.Utc);
-                    request.end_date = DateTime.SpecifyKind(DateTime.Parse(model.EndDate).Date, DateTimeKind.Utc);
+                    request.Start_Date = startDate;
+                    request.end_date = endDate;
                     request.total_days = model.TotalDays;
                     request.reason = model.Reason;
                     request.updated_at = DateTime.UtcNow;
-                    string? uniqueFileName = null;
-                    var leaveType = await _context.LeaveTypes.FindAsync(model.LeaveTypeId);
-                    bool isMedical = leaveType != null && leaveType.Leave_Name.Trim().Equals("Medical", StringComparison.OrdinalIgnoreCase);
+                    bool isMedical = leaveType.Leave_Name.Trim().ToLower() == "medical";
                     if (isMedical && model.Attachment != null)
                     {
                         string uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/uploads");
-                        uniqueFileName = Guid.NewGuid().ToString() + "_" + Path.GetFileName(model.Attachment.FileName);
+                        string uniqueFileName = Guid.NewGuid().ToString() + "_" + Path.GetFileName(model.Attachment.FileName);
                         using (var fileStream = new FileStream(Path.Combine(uploadsFolder, uniqueFileName), FileMode.Create)) await model.Attachment.CopyToAsync(fileStream);
                         request.attachment = uniqueFileName;
+                    }
+                    else if (!isMedical)
+                    {
+                        request.attachment = null;
                     }
                     await _context.SaveChangesAsync();
                     await transaction.CommitAsync();
@@ -246,7 +303,6 @@ namespace HRMS.Controllers
                 }
             }
         }
-
         /// <summary>
         /// Deletes a pending leave request and restores leave balance.
         /// </summary>

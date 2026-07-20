@@ -15,28 +15,57 @@ function openApplyLeaveModal() {
         fileText.classList.remove("text-primary");
         fileText.classList.add("text-secondary");
     }
+    const feedback = document.getElementById('formFeedback');
+    if (feedback) {
+        feedback.style.display = 'none';
+    }
     var myModal = new bootstrap.Modal(document.getElementById('leaveModal'));
     myModal.show();
 }
 /**
  * Displays the selected attachment file name and validates
- * that the file size does not exceed the maximum allowed limit (5 MB).
+ * file size (Max 5MB) and file type (PDF, JPG, PNG).
  *
  * @param {HTMLInputElement} input - The file input element containing the selected file.
  * @returns {void}
  */
+/**
+ * Displays the selected attachment file name and validates
+ * file size (Max 5MB) and file type (PDF, JPG, PNG).
+ */
 function showApplyFileName(input) {
     var fileLabel = $('#applySelectedFile');
+    var feedback = document.getElementById('formFeedback');
+    var allowedTypes = ['application/pdf', 'image/jpeg', 'image/png', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
     if (input.files && input.files.length > 0) {
-        if (input.files[0].size > 5 * 1024 * 1024) {
-            alert("File size must be less than 5MB.");
+        var file = input.files[0];
+        feedback.style.display = 'none';
+        if (file.size > 5 * 1024 * 1024) {
+            showError("Error: File size must be less than 5MB.");
             input.value = '';
             fileLabel.text("No file chosen");
+            return;
         }
-        else {
-            fileLabel.text(input.files[0].name);
+        if (!allowedTypes.includes(file.type)) {
+            showError("Error: Only PDF, JPG,PNG and Word files are allowed.");
+            input.value = '';
+            fileLabel.text("No file chosen");
+            return;
         }
+        fileLabel.text(file.name);
     }
+}
+/**
+ * Displays an error message in the form feedback element with a red background.
+ * 
+ * @param {string} message - The error message to be displayed to the user.
+ * @returns {void}
+ */
+function showError(message) {
+    let feedback = document.getElementById('formFeedback');
+    feedback.style.display = 'block';
+    feedback.className = "mt-3 p-2 text-center rounded-2 bg-danger text-white";
+    feedback.innerText = message;
 }
 /**
  * Validates the selected start date.
@@ -148,7 +177,6 @@ function checkLeavePolicy() {
         totalDaysInput.value = "";
     }
 }
-
 /**
  * Validate Leave Request
  *
@@ -157,8 +185,6 @@ function checkLeavePolicy() {
 function checkReasonLength(textarea) {
     const errorSpan = document.getElementById('reasonError');
     const length = textarea.value.length;
-
-    // 20 characters aouk nge yin ya mal, 500 kyaw yin ya mal
     if (length > 0 && (length < 20 || length > 500)) {
         errorSpan.style.display = 'block';
         textarea.classList.add('is-invalid');
@@ -177,13 +203,15 @@ function updateCharCount(textarea) {
     const errorSpan = document.getElementById('reasonError');
     const textWithoutSpaces = textarea.value.replace(/\s/g, '');
     const length = textWithoutSpaces.length;
-    display.innerText = length;
     if (length > 0 && (length < 20 || length > 500)) {
-        errorSpan.style.display = 'block';
+        if (errorSpan) {
+            errorSpan.style.display = 'block';
+        }
         textarea.classList.add('is-invalid');
-    }
-    else {
-        errorSpan.style.display = 'none';
+    } else {
+        if (errorSpan) {
+            errorSpan.style.display = 'none';
+        }
         textarea.classList.remove('is-invalid');
     }
 }
@@ -193,21 +221,28 @@ function updateCharCount(textarea) {
  * @returns {void}
  */
 $(document).ready(function () {
-    var attachmentWrapper = $('#Attachment').closest('div');
-    attachmentWrapper.css('pointer-events', 'none').css('opacity', '0.5');
-    $('#leaveTypeId').on('change', function () {
-        var selectedText = $("#leaveTypeId option:selected").text().trim().toUpperCase();
-        var attachmentWrapper = $('#Attachment').closest('div');
+    const attachmentRow = $('#attachmentRow');
+    const leaveTypeSelect = $('#leaveTypeId');
+    const attachmentInput = $('#Attachment');
+    const fileLabel = $('#applySelectedFile');
+    var today = new Date().toISOString().split('T')[0];
+    $('#startDate').attr('min', today);
+    $('#endDate').attr('min', today);
+    function toggleAttachmentVisibility() {
+        var selectedText = leaveTypeSelect.find("option:selected").text().trim().toUpperCase();
         if (selectedText === 'MEDICAL') {
-            attachmentWrapper.css('pointer-events', 'auto').css('opacity', '1');
-            $('#Attachment').prop('required', true);
+            attachmentRow.show();
+            attachmentInput.prop('required', true);
+        } else {
+            attachmentRow.hide();
+            attachmentInput.val('');
+            attachmentInput.prop('required', false);
+            fileLabel.text('No file chosen');
         }
-        else {
-            attachmentWrapper.css('pointer-events', 'none').css('opacity', '0.5');
-            $('#Attachment').val('');
-            $('#Attachment').prop('required', false);
-            $('#applySelectedFile').text('No file chosen');
-        }
+    }
+    toggleAttachmentVisibility();
+    leaveTypeSelect.on('change', function () {
+        toggleAttachmentVisibility();
     });
 });
 /**
@@ -222,11 +257,18 @@ function handleFormSubmission() {
     let feedback = document.getElementById('formFeedback');
     let reasonField = form.querySelector('textarea[name="Reason"]');
     let lengthWithoutSpaces = reasonField.value.replace(/\s/g, '').length;
-
     if (lengthWithoutSpaces < 20 || lengthWithoutSpaces > 500) {
         feedback.style.display = 'block';
         feedback.className = "mt-3 p-2 text-center rounded-2 bg-danger text-white";
         feedback.innerText = "Error: Reason must be at least 20 characters (excluding spaces).";
+        return;
+    }
+    let startDate = document.getElementById('startDate').value;
+    let endDate = document.getElementById('endDate').value;
+    if (!startDate || !endDate) {
+        feedback.style.display = 'block';
+        feedback.className = "mt-3 p-2 text-center rounded-2 bg-danger text-white";
+        feedback.innerText = "Error: Please select both Start Date and End Date.";
         return;
     }
     let formData = new FormData(form);
@@ -237,10 +279,13 @@ function handleFormSubmission() {
             if (data.success) {
                 feedback.className = "mt-3 p-2 text-center rounded-2 bg-success text-white";
                 feedback.innerText = data.message;
+                if (data.newRow) {
+                    document.getElementById('leaveTableBody').insertAdjacentHTML('afterbegin', data.newRow);
+                }
                 setTimeout(() => {
-                    $('#leaveModal').modal('hide');
-                    form.reset();
+                    $('#leaveModal').modal('hide'); form.reset();
                     feedback.style.display = 'none';
+                    location.reload();
                 }, 1000);
             } else {
                 feedback.className = "mt-3 p-2 text-center rounded-2 bg-danger text-white";
@@ -333,41 +378,32 @@ function renderTable(items) {
     tbody.innerHTML = '';
     if (!items || items.length === 0) {
         tbody.innerHTML = `
-            <tr>
-                <td colspan="8" class="text-center py-4 text-muted">
-                    No leave records found for selected period.
-                </td>
-            </tr>
+            <tr><td colspan="8" class="text-center py-4 text-muted">No leave records found for selected period.</td> </tr>
         `;
         return;
     }
     items.forEach(item => {
         const start = new Date(item.startDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit' });
-        const end = new Date(item.endDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit' });
+        const end = new Date(item.endDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
         let actionButtons = `
-            <label class="text-primary fw-medium" style="cursor: pointer;" onclick="openLeaveModal('view', '${item.leaveRequestId}', '${item.employeeId}', '${item.employeeName}', '${item.leaveType}', '${item.startDate}', '${item.endDate}', '${item.totalDays}', '${item.reason}', '${item.attachment || ''}')"> 
-            View
-            </label>`;
+            <label class="text-primary fw-medium" style="cursor: pointer;" onclick="openLeaveModal('view', '${item.leaveRequestId}', '${item.employeeId}', '${item.employeeName}', '${item.leaveType}', '${item.startDate}', '${item.endDate}', '${item.totalDays}', '${item.reason}', '${item.attachment || ''}')">  View</label>`;
         if (item.status === 'Pending') {
             actionButtons += `
                 <span class="text-black-50 mx-2">|</span>
-                <label class="text-primary fw-medium" style="cursor: pointer;" onclick="openLeaveModal('update', '${item.leaveRequestId}', '${item.employeeId}', '${item.employeeName}', '${item.leaveType}', '${item.startDate}', '${item.endDate}', '${item.totalDays}', '${item.reason}', '${item.attachment || ''}')">
-                Update
-                </label>
+                <label class="text-primary fw-medium" style="cursor: pointer;" onclick="openLeaveModal('update', '${item.leaveRequestId}', '${item.employeeId}', '${item.employeeName}', '${item.leaveType}', '${item.startDate}', '${item.endDate}', '${item.totalDays}', '${item.reason}', '${item.attachment || ''}')">Update</label>
                 <span class="text-black-50 mx-2">|</span>
-                <label class="text-danger fw-medium" style="cursor: pointer;"  onclick="confirmDeleteRow(this, '${item.leaveRequestId}')"> 
-                Delete
-                </label>
+                <label class="text-danger fw-medium" style="cursor: pointer;"  onclick="confirmDeleteRow(this, '${item.leaveRequestId}')"> Delete</label>
             `;
         }
+        let formattedId = "EMP" + String(item.employeeId).padStart(3, '0');
         tbody.innerHTML += `
                 <tr class="border-bottom">
-                <td class="py-3 px-4 fw-medium">${item.employeeId}</td>
-                <td class="py-3 text-secondary">${item.employeeName}</td>
-                <td class="py-3 text-secondary">${item.departmentName}</td>
-                <td class="py-3 text-secondary">${item.leaveType}</td>
-                <td class="py-3 text-secondary" style="white-space: nowrap;">${start} - ${end}</td>
-                <td class="py-3 text-secondary">${item.totalDays}</td>
+                <td class="py-3 px-4 ">${formattedId}</td>
+                <td class="py-3 ">${item.employeeName}</td>
+                <td class="py-3 ">${item.departmentName}</td>
+                <td class="py-3 ">${item.leaveType}</td>
+                <td class="py-3 " style="white-space: nowrap;">${start} - ${end}</td>
+                <td class="py-3 ">${item.totalDays}</td>
                 <td class="py-3"><span class="badge rounded-pill ${getBadgeClass(item.status)} px-3 py-2 fw-semibold">${item.status}</span></td>
                 <td>
                     <div class="d-flex align-items-center">
@@ -386,38 +422,30 @@ function renderTable(items) {
  */
 function renderPagination(totalPages, currentPage) {
     const paginationUl = document.getElementById('paginationControls');
-    if (!paginationUl) return;
-
+    const resultText = document.getElementById('resultTextnew');
+    if (!paginationUl) {
+        return;
+    }
     paginationUl.innerHTML = "";
-
-    if (totalPages === 0) {
-        totalPages = 1; currentPage = 1;
+    if (totalPages <= 0) {
+        totalPages = 1;
+        currentPage = 1;
+        if (resultText) {
+            resultText.innerText = "Showing 0 to 0 of 0 records";
+        }
+    } else {
+        if (resultText) {
+            resultText.innerText = `Showing ${(currentPage - 1) * 10 + 1} to ${Math.min(currentPage * 10, totalPages * 10)} of records`;
+        }
     }
-
-    const btnClasses = "page-link";
-
-    paginationUl.innerHTML += `
-    <li class="page-item ${currentPage === 1 ? 'is-disabled' : ''}">
-        <a class="page-link prev-btn ${currentPage === 1 ? 'is-disabled' : ''}" href="#" onclick="event.preventDefault(); loadData(${currentPage - 1})">Previous</a>
-    </li>
-`;
-
+    const prevDisabled = currentPage === 1 ? "disabled" : "";
+    paginationUl.innerHTML += ` <li class="${prevDisabled}"><a href="#" class="btn-pagination" onclick="event.preventDefault(); ${currentPage > 1 ? `loadData(${currentPage - 1})` : ""}"> Previous</a></li>`;
     for (let i = 1; i <= totalPages; i++) {
-        paginationUl.innerHTML += `
-            <li class="page-item ${i === currentPage ? 'active' : ''}">
-                <a class="page-link" href="#" onclick="event.preventDefault(); loadData(${i})"> ${i}</a>
-            </li>
-        `;
+        paginationUl.innerHTML += ` <li> <a href="#" class="btn-pagination ${i === currentPage ? "active" : ""}" onclick="event.preventDefault(); loadData(${i})"> ${i} </a></li>`;
     }
-
-    paginationUl.innerHTML += `
-    <li class="page-item ${currentPage === totalPages ? 'is-disabled' : ''}">
-        <a class="page-link next-btn ${currentPage === totalPages ? 'is-disabled' : ''}" href="#" onclick="event.preventDefault(); loadData(${currentPage + 1})">Next
-        </a>
-    </li>
-`;
+    const nextDisabled = currentPage === totalPages ? "disabled" : "";
+    paginationUl.innerHTML += `<li class="${nextDisabled}"><a href="#" class="btn-pagination" onclick="event.preventDefault(); ${currentPage < totalPages ? `loadData(${currentPage + 1})` : ""}">Next</a> </li>`;
 }
-
 /**
  * Returns the appropriate CSS badge class based on
  * the leave request status.
@@ -453,12 +481,12 @@ function updateResultText(totalCount, currentPage) {
     }
     const pageSize = 10;
     if (totalCount === 0) {
-        resultTextnew.innerText = "Showing page 1 of 1 (0 records)";
+        resultTextnew.innerText = "Showing 0 to 0 of 0 records";
     }
     else {
         const start = (currentPage - 1) * pageSize + 1;
         const end = Math.min(currentPage * pageSize, totalCount);
-        resultTextnew.innerText = `Showing ${start} to ${end} of (${totalCount} records)`;
+        resultTextnew.innerText = `Showing ${start} to ${end} of ${totalCount} records`;
     }
 }
 //--------------------End Leave History--------------------//
@@ -510,44 +538,30 @@ function populateLeaveTypes() {
  */
 function checkMedicalAttachmentRequirement(mode) {
     const leaveTypeSelect = document.getElementById("modalLeaveType");
+    const attachmentRow = document.getElementById("attachmentRowTwo");
     const attachmentContainer = document.getElementById("fileUploadContainer");
     const fileInput = document.getElementById("modalAttachmentFile");
-    const fileNameDisplay = document.getElementById("modalSelectedFile");
-    if (mode !== 'update' || !attachmentContainer) {
-        if (attachmentContainer) {
-            attachmentContainer.style.setProperty('display', 'none', 'important');
-        }
-        if (fileInput) {
-            fileInput.required = false;
-        }
-        return;
-    }
-    if (!leaveTypeSelect) {
+    const existingLink = document.getElementById("existingAttachmentLink");
+    if (!leaveTypeSelect || !attachmentRow) {
         return;
     }
     const selectedText = leaveTypeSelect.options[leaveTypeSelect.selectedIndex].text.toLowerCase();
-    if (selectedText.includes("medical")) {
-        attachmentContainer.style.setProperty('display', 'flex', 'important');
-        if (fileInput) {
-            fileInput.required = true;
-        }
+    const isMedical = selectedText.includes("medical");
+    const hasExistingAttachment = existingLink.querySelector("a") !== null;
+    if (isMedical) {
+        attachmentRow.style.display = "flex";
+    } else {
+        attachmentRow.style.display = "none";
     }
-    else {
-        attachmentContainer.style.setProperty('display', 'none', 'important');
-        if (fileInput) {
-            fileInput.required = false;
-            fileInput.value = '';
-        }
-        if (fileNameDisplay) {
-            fileNameDisplay.innerText = "No file chosen";
-        }
-        const existingLink
-            = document.getElementById("existingAttachmentLink");
-        if (existingLink) {
-            existingLink.style.display = 'none';
-        }
+    if (mode === "update" && isMedical) {
+        attachmentContainer.style.display = "flex";
+        fileInput.required = true;
+    } else {
+        attachmentContainer.style.display = "none";
+        fileInput.required = false;
     }
 }
+
 /**
  * Validates the leave request form before submission.
  * Ensures that Medical Leave requests include either a new attachment
@@ -559,12 +573,10 @@ function validateLeaveForm() {
     const leaveTypeSelect = document.getElementById("modalLeaveType");
     const fileInput = document.getElementById("modalAttachmentFile");
     const existingLink = document.getElementById("existingAttachmentLink");
-
     const selectedText = leaveTypeSelect.options[leaveTypeSelect.selectedIndex].text.toLowerCase();
     if (selectedText.includes("medical")) {
         const hasNewFile = fileInput.files.length > 0;
         const hasExistingFile = existingLink.querySelector('a') !== null;
-
         if (!hasNewFile && !hasExistingFile) {
             alert("Please attach your medical certificate to process your leave request.");
             return false;
@@ -591,6 +603,7 @@ function openLeaveModal(mode, id, empId, empName, leaveType, startDate, endDate,
     var myModal = new bootstrap.Modal(document.getElementById('leaveDetailsModal'));
     const modalLabel = document.getElementById('leaveDetailsModalLabel');
     const modalSubTitle = document.getElementById('modalSubTitle');
+    const attachmentRow = document.getElementById("attachmentRowTwo");
     if (mode === 'update') {
         modalLabel.innerText = "Update Leave";
         modalSubTitle.innerText = "Modify your pending request parameters below.";
@@ -603,7 +616,8 @@ function openLeaveModal(mode, id, empId, empName, leaveType, startDate, endDate,
     populateLeaveTypes();
     setTimeout(() => {
         document.getElementById("modalLeaveRequestId").value = id;
-        document.getElementById("modalEmpId").value = empId;
+        let formattedEmpId = "EMP" + String(empId).padStart(3, '0');
+        document.getElementById("modalEmpId").value = formattedEmpId;
         document.getElementById("modalEmpName").value = empName;
         document.getElementById("modalReason").value = reason;
         document.getElementById("modalTotalDays").value = totalDays;
@@ -616,6 +630,9 @@ function openLeaveModal(mode, id, empId, empName, leaveType, startDate, endDate,
             leaveTypeSelect.onchange = function () { checkMedicalAttachmentRequirement(mode); };
         }
         const attachmentLinkDiv = document.getElementById("existingAttachmentLink");
+        document.getElementById("modalAttachmentFile").value = "";
+        document.getElementById("modalSelectedFile").innerText = "No file chosen";
+        const attachmentRow = document.getElementById("attachmentRowTwo");
         attachmentLinkDiv.innerHTML = "";
         const cleanAttachment = (attachment === "null" || attachment === "" || attachment === null) ? null : attachment;
         if (cleanAttachment) {
@@ -626,15 +643,13 @@ function openLeaveModal(mode, id, empId, empName, leaveType, startDate, endDate,
             link.innerText = "Download Attachment";
             attachmentLinkDiv.appendChild(link);
         }
-        else if (mode !== 'update') {
-            attachmentLinkDiv.innerHTML = '<span class="text-muted small">No attachment found.</span>';
-        }
         checkMedicalAttachmentRequirement(mode);
+        const today = new Date().toISOString().split('T')[0];
         const isReadonly = (mode !== 'update');
         const formattedStart = (startDate && typeof startDate === 'string') ? startDate.split('T')[0].split(' ')[0] : "";
         const formattedEnd = (endDate && typeof endDate === 'string') ? endDate.split('T')[0].split(' ')[0] : "";
-        document.getElementById("startDateContainer").innerHTML = `<input type="date" id="inputStartDate" class="form-control" value="${formattedStart}" ${isReadonly ? 'readonly' : ''} onchange="updateEndDateMin(); calculateDaysForModal();">`;
-        document.getElementById("endDateContainer").innerHTML = `<input type="date" id="inputEndDate" class="form-control" value="${formattedEnd}" ${isReadonly ? 'readonly' : ''} onchange="calculateDaysForModal();">`;
+        document.getElementById("startDateContainer").innerHTML = `<input type="date" id="inputStartDate" class="form-control" value="${formattedStart}" ${isReadonly ? 'readonly' : ''}   min="${today}"  onchange="updateEndDateMin(); calculateDaysForModal();">`;
+        document.getElementById("endDateContainer").innerHTML = `<input type="date" id="inputEndDate" class="form-control"  value="${formattedEnd}" ${isReadonly ? 'readonly' : ''}  min="${today}" onchange="calculateDaysForModal();">`;
         if (mode === 'update') {
             updateEndDateMin();
         }
@@ -675,14 +690,26 @@ function updateEndDateMin() {
  */
 function showModalFileName(input) {
     const fileNameDisplay = document.getElementById("modalSelectedFile");
+    const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
     if (input.files && input.files.length > 0) {
-        fileNameDisplay.innerText = input.files[0].name;
-    }
-    else {
+        const file = input.files[0];
+        if (!allowedTypes.includes(file.type)) {
+            alert("Only PDF, JPG, PNG and Word files are allowed.");
+            input.value = '';
+            fileNameDisplay.innerText = "No file chosen";
+            return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+            alert("File size must be less than 5MB.");
+            input.value = '';
+            fileNameDisplay.innerText = "No file chosen";
+            return;
+        }
+        fileNameDisplay.innerText = file.name;
+    } else {
         fileNameDisplay.innerText = "No file chosen";
     }
 }
-
 /**
  * Calculate Leave Duration and Validate Leave Policy
  *
@@ -720,6 +747,10 @@ function calculateDaysForModal() {
             return;
         }
     }
+    let finalDays = diffDays;
+    if (finalDays <= 0) {
+        finalDays = 1;
+    }
     totalDaysInput.value = diffDays;
 }
 /**
@@ -739,9 +770,59 @@ function clearEndDate() {
 }
 function updateModalCharCount(textarea) {
     const display = document.getElementById('charCount');
+    const errorSpan = document.getElementById('modalReasonError');
     const textWithoutSpaces = textarea.value.replace(/\s/g, '');
-    display.innerText = textWithoutSpaces.length;
+    const length = textWithoutSpaces.length;
+    if (display) {
+        display.innerText = length;
+    }
+    if (length > 0 && (length < 20 || length > 500)) {
+        if (errorSpan) {
+            errorSpan.style.display = 'block';
+        }
+        textarea.classList.add('is-invalid');
+    } else {
+        if (errorSpan) {
+            errorSpan.style.display = 'none';
+        }
+        textarea.classList.remove('is-invalid');
+    }
 }
+
+/**
+ * Attaches an event listener to the leave details modal to clear its content 
+ * when the modal is completely hidden from the user.
+ * 
+ * @listens hidden.bs.modal
+ */
+document.getElementById('leaveDetailsModal').addEventListener('hidden.bs.modal', function () { resetLeaveDetailsModal(); });
+
+/**
+ * Resets the leave details modal form and error states when closed.
+ */
+function resetLeaveDetailsModal() {
+    const form = document.getElementById("leaveDetailsForm");
+    const reasonError = document.getElementById("modalReasonError");
+    const modalSelectedFile = document.getElementById("modalSelectedFile");
+    const attachmentFile = document.getElementById("modalAttachmentFile");
+    const reasonField = document.getElementById("modalReason");
+    if (form) {
+        form.reset();
+    }
+    if (reasonError) {
+        reasonError.style.display = 'none';
+    }
+    if (reasonField) {
+        reasonField.classList.remove('is-invalid');
+    }
+    if (modalSelectedFile) {
+        modalSelectedFile.innerText = "No file chosen";
+    }
+    if (attachmentFile) {
+        attachmentFile.value = "";
+    }
+}
+
 /**
  * Updates an existing leave request.
  * Validates input data, checks leave policy constraints,
@@ -785,7 +866,6 @@ async function handleSaveChanges() {
     formData.append("TotalDays", totalDays);
     formData.append("Reason", reason);
     const fileInput = document.getElementById("modalAttachmentFile");
-
     if (reasonWithoutSpaces.length < 20 || reasonWithoutSpaces.length > 500) {
         alert("Error: Reason must be between 20 and 500 characters (excluding spaces).");
         return;
@@ -794,10 +874,7 @@ async function handleSaveChanges() {
         formData.append("Attachment", fileInput.files[0]);
     }
     try {
-        const response = await fetch('/Leave/Update', {
-            method: 'POST',
-            body: formData
-        });
+        const response = await fetch('/Leave/Update', { method: 'POST', body: formData });
         const result = await response.json();
         if (response.ok && result.success) {
             alert("Completed successfully.");

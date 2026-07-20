@@ -25,7 +25,8 @@ namespace HRMS.Services
         /// <returns>A task representing the background operation.</returns>
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
-            using PeriodicTimer timer = new PeriodicTimer(TimeSpan.FromSeconds(10));
+            //using PeriodicTimer timer = new PeriodicTimer(TimeSpan.FromSeconds(10));
+            using PeriodicTimer timer = new PeriodicTimer(TimeSpan.FromHours(24));
             while (await timer.WaitForNextTickAsync(stoppingToken))
             {
                 using (var scope = _serviceProvider.CreateScope())

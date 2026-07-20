@@ -25,9 +25,7 @@ $(document).ready(function () {
     $('#leaveModal').on('show.bs.modal', function () {
         $("#LeaveType option").prop('disabled', false);
         $.get('/Leave/GetAllPolicies', function (data) {
-            data.forEach(policy => {
-                $(`#LeaveType option[value="${policy.leave_Type_Id}"]`).prop('disabled', true);
-            });
+            data.forEach(policy => { $(`#LeaveType option[value="${policy.leave_Type_Id}"]`).prop('disabled', true); });
         });
     });
     function toggleCarryForward() {
@@ -77,24 +75,24 @@ $(document).ready(function () {
      */
     $("#leaveForm").on("submit", function (e) {
         e.preventDefault();
-        // Clear previous error messages
         $("#totalDaysError, #carryForwardError, #MaxCarryDayError").hide().text("");
         var selectedText = $("#LeaveType").find("option:selected").text().trim().toUpperCase();
         var isAnnual = (selectedText === "ANNUAL");
         var isChecked = $("#carryForward").is(":checked");
         var maxDays = parseInt($("#maxCarryDays").val());
         var totalDays = parseInt($("#Total_Days").val());
-        // Validate Total Available Days
         if (isNaN(totalDays) || totalDays <= 0) {
             $("#totalDaysError").text("Total Available Day must be greater than 0.").show();
             return false;
         }
-        // Annual Leave must have Carry Forward enabled
+        if (totalDays > 99) {
+            $("#totalDaysError").text("Total Available Days cannot exceed 2 digits (max 99).").show();
+            return false;
+        }
         if (isAnnual && !isChecked) {
             $("#carryForwardError").text("Please check 'Carry Forward' for Annual Leave.").show();
             return false;
         }
-        // Validate Max Carry Days
         if (isChecked) {
             if (isNaN(maxDays) || maxDays <= 0) {
                 $("#MaxCarryDayError").text("Please enter at least 1 day for 'Max Carry Days'.").show();
@@ -109,7 +107,6 @@ $(document).ready(function () {
                 return false;
             }
         }
-        // Submit form via AJAX
         $.ajax({
             url: '/Leave/CreateLeavePolicy', type: 'POST', data: $(this).serialize(), success: function (response) {
                 if (response.success) {

@@ -235,67 +235,65 @@ btn-custom-reset:hover {
 }
 
 
-    #paginationControls .page-link {
-        height: 36px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 6px;
-        padding: 0 15px;
+
+#paginationControls {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+    #paginationControls li {
+        display: inline-block;
     }
 
-        #paginationControls .page-link.prev-btn {
-            min-width: 90px;
-        }
+.btn-pagination {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px; /* 40px -> 34px */
+    height: 34px; /* Height လျှော့ */
+    padding: 0 12px; /* Left/Right padding လျှော့ */
+    border: 1px solid #d1d9e0;
+    border-radius: 6px;
+    background: #fff;
+    color: #495057;
+    text-decoration: none;
+    font-size: 14px; /* Font သေး */
+    font-weight: 500;
+}
 
-        #paginationControls .page-link.next-btn {
-            min-width: 70px;
-        }
-
-        #paginationControls .page-link.prev-btn,
-        #paginationControls .page-link.next-btn {
-            background-color: transparent !important;
-            border: 1px solid #d1d9e0 !important;
-            color: #495057 !important;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 9px;
-            padding: 0 15px;
-        }
-
-    #paginationControls .page-item:not(.disabled) .page-link.prev-btn:hover,
-    #paginationControls .page-item:not(.disabled) .page-link.next-btn:hover {
-        background-color: #ced4da !important;
-        border-color: #adb5bd !important;
-        color: #495057 !important;
+    .btn-pagination:hover {
+        background: #f8f9fa;
+        color: #0d6efd;
+        text-decoration: none;
     }
 
-    #paginationControls .page-item.disabled .page-link {
-        background-color: transparent !important;
-        border-color: #dee2e6 !important;
-        color: #adb5bd !important;
-        opacity: 1 !important;
-    }
-
-    #paginationControls .page-item.active .page-link {
+    .btn-pagination.active {
         background: #0d6efd;
-        border-color: #0d6efd;
         color: #fff;
-        min-width: 40px;
+        border-color: #0d6efd;
     }
+
+#paginationControls .disabled .btn-pagination {
+    pointer-events: none;
+    opacity: .5;
+}
+
+#paginationControls li:first-child .btn-pagination:hover,
+#paginationControls li:last-child .btn-pagination:hover {
+    background: #fff;
+    color: #495057;
+    border-color: #d1d9e0;
+}
+
 
 :root {
     --my-table-bg: #f8f9fa;
 }
 
-
 .table-light {
     background-color: var(--my-table-bg) !important;
 }
-
-
-
 
 .card-footer {
     background-color: var(--my-table-bg) !important;
@@ -444,4 +442,58 @@ btn-custom-reset:hover {
     justify-content: center;
     border-radius: 8px;
     font-size: 1.5rem;
+}
+
+.btn-outline-primary {
+    color: #0d6efd !important;
+    background-color: transparent !important;
+}
+
+    .btn-outline-primary:hover {
+        color: #0d6efd !important;
+        background-color: transparent !important;
+        border-color: #0d6efd !important;
+    }
+
+.hidden-row {
+    display: none !important;
+}
+
+.custom-table-thead {
+    border-bottom: 1px solid #dee2e6 !important;
+}
+
+    .custom-table-thead tr {
+        border-bottom: none !important;
+    }
+
+.table > :not(caption) > * > * {
+    border-bottom-width: 0 !important;
+}
+
+
+#leaveModal .modal-dialog {
+    margin: 1.75rem auto;
+}
+
+#leaveModal .modal-content {
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+#leaveModal .modal-body {
+    overflow: visible;
+}
+
+#leaveDetailsModal .modal-dialog {
+    margin: 1.75rem auto;
+}
+
+#leaveDetailsModal .modal-content {
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+#leaveDetailsModal .modal-body {
+    overflow: visible;
 }
