@@ -87,22 +87,22 @@
             </div>
             <div id="adminAttachmentLinkSection" class="row align-items-center mb-4 d-none">
                 <label class="col-sm-3 fw-bold custom-text-dark mb-2 mb-sm-0">Attachment</label>
-                 <div class="col-sm-9">
-                     <div class="border rounded-3 p-2 bg-light d-flex align-items-center gap-2">
+                <div class="col-sm-9">
+                    <div class="border rounded-3 p-2 bg-light d-flex align-items-center gap-2">
                         <span>📎</span>
                         <a href="#" id="modalAttachmentLink" target="_blank" class="text-primary fw-medium text-decoration-none">File_Name.pdf</a>
-                     </div>
-                 </div>
+                    </div>
+                </div>
             </div>
             <div id="remarkSection" class="row align-items-start mb-4 d-none">
                 <label class="col-sm-3 fw-bold custom-text-dark pt-1 mb-2 mb-sm-0">Remark</label>
                 <div class="col-sm-9">
-                   <textarea id="modalRemark" rows="3" placeholder="Enter remark here..." class="form-control form-control-sm shadow-none resize-none"></textarea>
+                    <textarea id="modalRemark" rows="3" placeholder="Enter remark here..." class="form-control form-control-sm shadow-none resize-none"></textarea>
                 </div>
             </div>
             <hr class="custom-hr-light mt-4 mb-4">
             <div class="d-flex justify-content-end gap-3">
-                <label for="popupToggle" class="btn btn-outline-secondary custom-btn-cancel px-4 py-2">Cancel </label>
+                <label for="popupToggle" id="modalCancelBtn" class="btn btn-outline-secondary custom-btn-cancel px-4 py-2">Cancel</label>
                 <button type="submit" id="modalSubmitBtn" class="btn btn-primary custom-btn-save px-4 py-2 shadow-sm">Apply </button>
                 <button type="button" id="btnAccept" class="btn btn-primary px-4 py-2 shadow-sm bg-blue-600 border-0 d-none" onclick="handleLeaveDecision('Approved')">Accept </button>
                 <button type="button" id="btnReject" class="btn btn-secondary px-4 py-2 shadow-sm bg-slate-500 border-0 d-none" onclick="handleLeaveDecision('Rejected')">Reject </button>

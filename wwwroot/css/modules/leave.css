@@ -1,4 +1,5 @@
-﻿.leave-modal-custom-card {
+﻿
+.leave-modal-custom-card {
     width: 100%;
     max-width: 700px;
     max-height: 90vh;
@@ -105,6 +106,62 @@ _LeaveSetupModal.cshtml
 
     .btn-teal:hover {
         background-color: #004d4d;
+    }
+
+.table-footer {
+    position: relative;
+    z-index: 10;
+    display: none;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+}
+
+/* Pagination Container */
+#paginationContainer {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+}
+
+
+    #paginationContainer .btn {
+        padding: 6px 12px;
+        font-size: 14px;
+        font-weight: 300;
+        border: 1px solid #dee2e6;
+        border-radius: 5px;
+        background-color: white;
+        color: #495057;
+        transition: all 0.2s ease;
+        line-height: 1.2;
+    }
+
+    /* Active Page (current page) */
+    #paginationContainer .btn-primary {
+        background-color: #007bff !important;
+        border-color: #007bff !important;
+        color: white !important;
+    }
+
+    /* Hover */
+    #paginationContainer .btn:not(.btn-primary):hover:not(:disabled) {
+        border-color: #dee2e6 !important;
+        background-color: #f8f9fa;
+        color: #333;
+    }
+
+    /* Enabled */
+    #paginationContainer .btn:not(:disabled) {
+        opacity: 1;
+        border: 1px solid #dee2e6;
+    }
+
+    /*Disabled) */
+    #paginationContainer .btn:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
     }
 
 /*Auditlog.cshtml*/

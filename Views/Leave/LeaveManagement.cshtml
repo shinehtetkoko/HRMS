@@ -2,42 +2,60 @@
 @{
     ViewData["Title"] = "Leave Management";
     Layout = "~/Views/Shared/_Layout.cshtml";
+    string userRole = "Employee";
+    if (User.IsInRole("Admin")) 
+    { 
+        userRole = "Admin";
+    }
+    else if (User.IsInRole("HR"))
+    {
+        userRole = "HR"; 
+    }
 }
-<div class="p-4 w-100">
+<div class="p-4 w-100" id="leaveManagementContainer" data-user-role="@userRole">
     <div class="d-flex align-items-center justify-content-between mb-4">
         <h1 class="fs-4 fw-bold m-0">Leave Management</h1>
     </div>
     <div class="bg-white p-4 rounded-3 border shadow-sm mb-4">
-        <div class="d-flex flex-wrap align-items-end justify-content-between w-100 gap-3">
-            <div class="col-6 col-sm-4 col-md-2 w-150">
+        <div class="d-flex flex-nowrap align-items-end justify-content-between w-100 gap-3">
+            <div class="col-6 col-sm-3 col-md-1 w-150">
                 <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 filter-text" onchange="loadLeaveData()">View Mode</label>
                 <select id="viewModeSelect" class="form-select form-select-sm bg-light text-dark shadow-none py-2 fs-13">
                     <option value="PendingRequests" selected>Pending Requests</option>
                     <option value="LeaveHistory">Leave History</option>
                 </select>
-            </div> 
+            </div>
             <div id="leaveHistoryFilters" class="d-none d-flex flex-wrap align-items-end gap-3 flex-grow-1">
-                <div class="col-6 col-sm-4 col-md-2 selector">
+                <div class="col-6 col-sm-3 col-md-1 selector">
                     <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 filter-text">Month</label>
                     <select id="monthSelect" class="form-select form-select-sm bg-light text-dark shadow-none py-2 fs-13">
-                        <option value="1">Jan</option>
-                        <option value="2">Feb</option>
-                        <option value="3">Mar</option>
-                        <option value="4">Apr</option>
+                        <option value="1">January</option>
+                        <option value="2">February</option>
+                        <option value="3">March</option>
+                        <option value="4">April</option>
                         <option value="5">May</option>
-                        <option value="6">Jun</option>
-                        <option value="7">Jul</option>
-                        <option value="8">Aug</option>
-                        <option value="9">Sep</option>
-                        <option value="10">Oct</option>
-                        <option value="11">Nov</option>
-                        <option value="12">Dec</option>
+                        <option value="6">June</option>
+                        <option value="7">July</option>
+                        <option value="8">August</option>
+                        <option value="9">September</option>
+                        <option value="10">October</option>
+                        <option value="11">November</option>
+                        <option value="12">December</option>
                     </select>
                 </div>
-                <div class="col-6 col-sm-4 col-md-2 selector">
+                <div class="col-6 col-sm-3 col-md-1 selector">
                     <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 filter-text">Year</label>
                     <select id="yearSelect" class="form-select form-select-sm bg-light text-dark shadow-none py-2 fs-13" disabled></select>
                 </div>
+                @if (User.IsInRole("Employee") || User.IsInRole("Admin"))
+                {
+                    <div class="col-6 col-sm-4 col-md-2" id="employeeFilterContainer">
+                        <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 filter-text"> Employee</label>
+                        <select id="employeeSelect" class="form-select form-select-sm bg-light text-dark shadow-none py-2 fs-13">
+                            <option value="">All Employees</option>
+                        </select>
+                    </div>
+                }
                 <div class="col-auto d-flex gap-2">
                     <button class="btn btn-primary px-4 py-2 text-sm fw-medium shadow-sm filter-btn">
                         Filter
@@ -47,8 +65,9 @@
                     </button>
                 </div>
                 <div class="col col-md text-end ms-auto">
-                    <button id="exportExcelBtn" class="btn btn-success fw-bold text-uppercase shadow-sm px-3 btn-export-excel">
-                        📥 <span class="ms-1">Export to Excel</span>
+                    <button id="exportExcelBtn" class="btn px-3 py_2 d-flex align-items-center justify-content-center shadow-sm text-uppercase fw-bold btn-export-excel">
+                        <i class="fa-solid fa-download"></i>
+                        <span class="ms-1">Export to Excel</span>
                     </button>
                 </div>
             </div>
@@ -82,7 +101,7 @@
             int currentPage = (int)(ViewBag.CurrentPage ?? 1);
             int totalRecords = (int)(ViewBag.TotalRecords ?? 0);
             int totalPages = (int)(ViewBag.TotalPages ?? 1);
-            int pageSize = 10; 
+            int pageSize = 10;
             int fromRecord = totalRecords == 0 ? 0 : ((currentPage - 1) * pageSize) + 1;
             int toRecord = Math.Min(currentPage * pageSize, totalRecords);
             string currentMode = ViewBag.SelectedMode ?? "PendingRequests";
@@ -91,7 +110,9 @@
         }
         <div class="table-footer px-4 py-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
             <p class="mb-0 text-secondary" id="paginationInfo">Showing 0 to 0 of 0 records</p>
-            <div class="btn-group" role="group" aria-label="Pagination" id="paginationContainer"></div>
+            <nav aria-label="Page navigation">
+                <ul class="pagination pagination-sm mb-0" id="paginationContainer"></ul>
+            </nav>
         </div>
     </div>
 </div>

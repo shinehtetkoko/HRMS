@@ -1,20 +1,22 @@
+/**
+ * Global state variables for pagination
+ */
 let currentPage = 1, pageSize = 10;
-
-/** 
- * Helper function to select DOM elements by ID
- * @param {string} id 
+/**
+ * Utility to get DOM element by ID
+ * @param {string} id - The ID of the element
  * @returns {HTMLElement|null}
  */
 const $ = id => document.getElementById(id);
 
 document.addEventListener("DOMContentLoaded", () => {
     initFilters();
+    loadEmployeeOptions();
     setupEventListeners();
     loadLeaveData();
 });
-
 /**
- * Initializes global event listeners for UI interactions
+ * Attaches event listeners to UI components
  */
 function setupEventListeners() {
     $("viewModeSelect")?.addEventListener("change", function () {
@@ -26,24 +28,24 @@ function setupEventListeners() {
         if ($("monthSelect")) $("monthSelect").value = new Date().getMonth() + 1;
         resetPageAndReload();
     });
+    $("employeeSelect")?.addEventListener("change", resetPageAndReload);
     $("exportExcelBtn")?.addEventListener("click", () => {
         const mode = $("viewModeSelect").value;
         let url = `/Leave/ExportLeaveToExcel?mode=${encodeURIComponent(mode)}`;
-        if (mode === "LeaveHistory" && $("monthSelect") && $("yearSelect"))
-        {
+        if (mode === "LeaveHistory" && $("monthSelect") && $("yearSelect")) {
             url += `&month=${$("monthSelect").value}&year=${$("yearSelect").value}`;
         }
         window.location.href = url;
     });
 }
 /**
- * Resets the pagination and reloads the table data
+ * Resets current page to 1 and refreshes the data table
  */
 const resetPageAndReload = () => {
     currentPage = 1; updateBanner(); loadLeaveData();
 };
 /**
- * Sets default values for filter inputs on page load
+ * Initializes filter dropdowns with default values
  */
 function initFilters() {
     if ($("monthSelect")) $("monthSelect").value = new Date().getMonth() + 1;
@@ -51,12 +53,10 @@ function initFilters() {
     updateBanner();
 }
 /**
- * Updates the alert banner text based on the selected view mode
+ * Updates the informational banner based on selected view mode and filters
  */
 function updateBanner() {
-    if (!$("alertBannerText"))
-    {
-
+    if (!$("alertBannerText")) {
         return;
     }
     $("alertBannerText").innerHTML = $("viewModeSelect")?.value === "PendingRequests"
@@ -64,28 +64,29 @@ function updateBanner() {
         : `Showing history leave requests for <span class="fw-bold">${$("monthSelect")?.options[$("monthSelect").selectedIndex].text} ${$("yearSelect")?.value}</span>`;
 }
 /**
- * Fetches leave request data from the server and populates the table
+ * Fetches leave data from the server and renders the table
  */
 function loadLeaveData() {
-    const mode = $("viewModeSelect").value;
-    let url = `/Leave/GetLeaveRequests?mode=${encodeURIComponent(mode)}&page=${currentPage}&pageSize=${pageSize}`;
+    const mode = $("viewModeSelect").value; const employeeId = $("employeeSelect") ? $("employeeSelect").value : "";
+
+    let url = `/Leave/GetLeaveRequests?mode=${encodeURIComponent(mode)}&page=${currentPage}&pageSize=${pageSize}&employeeId=${encodeURIComponent(employeeId)}`;
     if (mode === "LeaveHistory" && $("monthSelect") && $("yearSelect")) url += `&month=${$("monthSelect").value}&year=${$("yearSelect").value}`;
 
     fetch(url).then(res => res.json()).then(data => {
-        if (!$("leaveTableBody"))
-        {
+        if (!$("leaveTableBody")) {
             return;
         }
-            
+
         $("leaveTableBody").innerHTML = "";
 
-        if (!data.items || !data.items.length)
-        {
+        if (!data.items || !data.items.length) {
             const msg = (mode === "LeaveHistory" && $("monthSelect")) ? `There is no data for ${$("monthSelect").options[$("monthSelect").selectedIndex].text}.` : "No records found.";
             $("leaveTableBody").innerHTML = `<tr><td colspan='8' class='text-center text-secondary py-4 fw-medium'>${msg}</td></tr>`;
             if ($("paginationInfo")) $("paginationInfo").innerText = "Showing 0 to 0 of 0 records";
-            if ($("paginationContainer")) $("paginationContainer").innerHTML = "";
-            return;
+
+            if (typeof renderPagination === "function") {
+                renderPagination(0, 0, 1, 1);
+            }
         }
 
         const pills = { Pending: "orange-pill", Approved: "green-pill", Rejected: "red-pill" };
@@ -94,70 +95,119 @@ function loadLeaveData() {
         data.items.forEach(item => {
             const empId = `EMP${item.user_Id.toString().padStart(3, '0')}`;
             $("leaveTableBody").innerHTML += `
-                <tr class="border-bottom border-light-subtle text-nowrap">
+                <tr class="border-bottom border-light-subtle text-nowrap fs-13">
                     <td class="px-2 py-3">${empId}</td>
                     <td class="px-2 py-3">${item.user_Name}</td>
                     <td class="px-2 py-3">${item.department}</td>
                     <td class="px-2 py-3">${item.leaveType}</td>
                     <td class="px-2 py-3">${item.dateRange}</td>
-                    <td class="px-2 py-3">${item.total_days}</td>
-                    <td class="px-2 py-3"><span class="border rounded-pill d-inline-block text-center ${pills[item.status] || 'gray-pill'}">${item.status}</span></td>
+                    <td class="px-2 py-3 text-center">${item.totalDays}</td>
+                    <td class="px-2 py-3 text-center"><span class="border rounded-pill d-inline-block text-center ${pills[item.status] || 'gray-pill'}">${item.status}</span></td>
                     <td class="px-3 py-3 text-center">
                         <a href="javascript:void(0)" class="text-primary fw-medium text-decoration-none" 
-                           onclick="handleAdminViewClick('${esc(item.leaveType)}', '${item.startDate}', '${item.endDate}', '${item.total_days}', '${esc(item.reason)}', '${esc(item.user_Name)}', '${empId}', '${esc(item.attachment)}', '${item.leaveRequestId}')">View Details</a>
+                           onclick="handleAdminViewClick('${esc(item.leaveType)}', '${item.startDate}', '${item.endDate}', '${item.totalDays}', '${esc(item.reason)}', '${esc(item.user_Name)}', '${empId}', '${esc(item.attachment)}', '${item.leaveRequestId}')">View Details</a>
                     </td>
                 </tr>`;
         });
         if (typeof renderPagination === "function") renderPagination(data.totalRecords, data.items.length, data.currentPage, data.totalPages);
     }).catch(() => {
         const tbody = $("leaveTableBody");
-        if (tbody)
-        {
+        if (tbody) {
             tbody.innerHTML = `<tr><td colspan='8' class='text-center text-danger'>Unable to load data. Please try again later.</td></tr>`;
         }
     });
 }
 
 /**
- * Renders pagination controls
- * @param {number} totalRecords 
- * @param {number} currentItemsCount 
- * @param {number} page 
- * @param {number} totalPages 
+ * Renders pagination controls for the table
+ * @param {number} totalRecords - Total items in database
+ * @param {number} currentItemsCount - Items on current page
+ * @param {number} page - Current page number
+ * @param {number} totalPages - Total available pages
  */
 function renderPagination(totalRecords, currentItemsCount, page, totalPages) {
-    if (!$("paginationInfo") || !$("paginationContainer"))
-    { 
-        return;
-    }
-      
-    $("paginationInfo").innerText = `Showing ${totalRecords === 0 ? 0 : (page - 1) * pageSize + 1} to ${(page - 1) * pageSize + currentItemsCount} of ${totalRecords} records`;
-    $("paginationContainer").innerHTML = "";
-    if (totalPages <= 1)
-    {
-        return;
-    }
-        
+    const info = $("paginationInfo");
+    const container = $("paginationContainer");
+    const footer = document.querySelector(".table-footer");
+    const mode = $("viewModeSelect")?.value;
 
-    const addBtn = (lbl, target, disabled, active) => {
-        $("paginationContainer").innerHTML += `<button class="${active ? 'btn btn-primary active' : 'btn btn-outline-secondary'} ${disabled ? 'disabled' : ''}" ${disabled || active ? '' : `onclick="changePage(${target})"`}>${lbl}</button>`;
+    if (!info || !container || !footer) return;
+
+    const mainContainer = $("leaveManagementContainer");
+    const userRole = mainContainer ? mainContainer.getAttribute("data-user-role") : "";
+
+    if (userRole === "HR" || userRole === "Admin") {
+        footer.style.display = "none";
+        return;
+    }
+
+    if (mode === "PendingRequests") {
+        footer.style.display = "none";
+        return;
+    }
+
+    footer.style.display = "flex";
+
+    const fromRecord = totalRecords === 0 ? 0 : (page - 1) * pageSize + 1;
+    const toRecord = totalRecords === 0 ? 0 : (page - 1) * pageSize + currentItemsCount;
+    info.innerText = `Showing ${fromRecord} to ${toRecord} of ${totalRecords} records`;
+
+    container.innerHTML = "";
+
+    let pagesToRender = totalPages > 0 ? totalPages : 1;
+
+    const createBtn = (label, targetPage, isDisabled, isActive) => {
+        const btn = document.createElement("button");
+        btn.className = `btn ${isActive ? 'btn-primary' : 'btn-outline-secondary'}`;
+        btn.innerText = label;
+        btn.disabled = isDisabled || totalRecords === 0;
+        if (!isDisabled && totalRecords > 0) {
+            btn.onclick = () => changePage(targetPage);
+        }
+        container.appendChild(btn);
     };
-    addBtn("Previous", page - 1, page <= 1, false);
-    for (let i = 1; i <= totalPages; i++) addBtn(i, i, false, i === page);
-    addBtn("Next", page + 1, page >= totalPages, false);
+
+    createBtn("Previous", page - 1, page <= 1, false);
+    for (let i = 1; i <= pagesToRender; i++) {
+        createBtn(i, i, false, i === page);
+    }
+    createBtn("Next", page + 1, page >= pagesToRender, false);
 }
 
-const changePage = (p) => { currentPage = p; loadLeaveData(); };
 /**
- * Formats date string to YYYY-MM-DD for input fields
+ * Updates current page index and reloads data
+ * @param {number} p - The page number to navigate to
  */
-const formatToInputDate = (str) => str ? new Date(str.includes("T") ? str.split("T")[0] : str).toISOString().split('T')[0] : "";
+const changePage = (p) => { currentPage = p; loadLeaveData(); };
+
 /**
- * Opens the leave modal and populates fields based on the selected mode
+ * Converts date strings to YYYY-MM-DD format for HTML date inputs
+ * @param {string} str - Date in MM/DD/YYYY format
+ * @returns {string} Formatted date string
+ */
+const formatToInputDate = (str) => {
+    if (!str) return "";
+
+    const parts = str.split('/');
+    if (parts.length === 3) {
+        const month = parts[0].padStart(2, '0');
+        const day = parts[1].padStart(2, '0');
+        const year = parts[2];
+        return `${year}-${month}-${day}`;
+    }
+
+    return str;
+};
+
+/**
+ * Populates and displays the leave details/action modal
  */
 function openLeaveModal(mode, leaveType, start, end, total, reason, name, id, file, reqId) {
+    const leaveSelect = $("modalLeaveType");
+    leaveSelect.innerHTML = `<option value="${leaveType}">${leaveType}</option>`;
+    leaveSelect.value = leaveType;
+
     $("modalLeaveRequestId").value = reqId || '';
-    $("modalLeaveType").value = leaveType || 'Sick Leave';
     $("modalStartDate").value = formatToInputDate(start);
     $("modalEndDate").value = formatToInputDate(end);
     $("modalTotalDays").value = total || '0';
@@ -177,15 +227,17 @@ function openLeaveModal(mode, leaveType, start, end, total, reason, name, id, fi
     $("btnAccept").classList.toggle('d-none', !isDecision);
     $("btnReject").classList.toggle('d-none', !isDecision);
 
-    if (file && (isView || isDecision))
-    {
+    const cancelBtn = document.getElementById('modalCancelBtn');
+    if (cancelBtn) {
+        cancelBtn.innerText = isView ? 'Close' : 'Cancel';
+    }
+    if (file && (isView || isDecision)) {
         $("adminAttachmentLinkSection").classList.remove('d-none');
         $("modalAttachmentLink").innerText = file;
         $("modalAttachmentLink").href = "/uploads/leaves/" + file;
     } else $("adminAttachmentLinkSection").classList.add('d-none');
 
-    if (isDecision && $("modalRemark"))
-    {
+    if (isDecision && $("modalRemark")) {
         $("modalRemark").removeAttribute('disabled'); $("modalRemark").value = '';
     }
 
@@ -199,17 +251,26 @@ function openLeaveModal(mode, leaveType, start, end, total, reason, name, id, fi
     document.querySelectorAll('.dynamic-star').forEach(s => s.classList.toggle('d-none', isView || isDecision));
     if ($("popupToggle")) $("popupToggle").checked = true;
 }
+
 /**
- * Handles the leave request status change (Approval/Rejection)
+ * Submits the approval or rejection decision to the server
+ * @param {string} decision - 'Approved' or 'Rejected'
  */
 function handleLeaveDecision(decision) {
+    const remark = $("modalRemark").value.trim();
+
+    if (decision === 'Rejected' && remark === "") {
+        alert("Please enter a remark before rejecting.");
+        $("modalRemark").focus();
+        return;
+    }
+
     fetch('/Leave/UpdateLeaveStatus', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ LeaveRequestId: $("modalLeaveRequestId").value, Status: decision, Remark: $("modalRemark").value })
     }).then(res => res.json()).then(data => {
-        if (data.success)
-        {
+        if (data.success) {
             alert("Decision saved successfully!"); location.reload();
         }
         else alert("Error: " + data.message);
@@ -217,18 +278,25 @@ function handleLeaveDecision(decision) {
 }
 
 /**
- * Opens the leave detail modal in 'decision' or 'view' mode based on the current context.
- * 
- * @param {string} leaveType - Type of leave.
- * @param {string} start - Start date.
- * @param {string} end - End date.
- * @param {string|number} total - Total days requested.
- * @param {string} reason - Leave reason.
- * @param {string} name - Employee name.
- * @param {string} id - Employee ID.
- * @param {string} file - Attachment filename.
- * @param {string|number} reqId - Unique leave request ID.
+ * Logic to switch between View and Decision mode based on system status
  */
 function handleAdminViewClick(leaveType, start, end, total, reason, name, id, file, reqId) {
-    openLeaveModal($("viewModeSelect").value === "PendingRequests" ? 'decision' : 'view', leaveType, start, end, total, reason, name, id, file, reqId);
+
+    openLeaveModal($("viewModeSelect").value === "PendingRequests" ? 'decision' : 'view', leaveType, start, end, total, reason, name, id, file, reqId)
+}
+
+/**
+ * Populates the employee filter dropdown
+ */
+function loadEmployeeOptions() {
+    fetch('/Leave/GetEmployees')
+        .then(res => res.json())
+        .then(data => {
+            const select = $("employeeSelect");
+            if (!select) return;
+            select.innerHTML = '<option value="">All Employees</option>';
+            data.forEach(emp => {
+                select.innerHTML += `<option value="${emp.id}">${emp.name}</option>`;
+            });
+        });
 }

@@ -1,7 +1,4 @@
 ﻿using HRMS.Data.Entities;
-using System.Collections.Generic;
-using System.Threading.Tasks;
-
 namespace HRMS.Interfaces
 {
     public interface IDepartmentService
@@ -11,5 +8,6 @@ namespace HRMS.Interfaces
         Task<Department> GetDepartmentByIdAsync(int id);
         Task UpdateDepartmentAsync(Department department);
         Task DeleteDepartmentAsync(int id);
+        Task<bool> IsDepartmentNameExistsAsync(string departmentName);
     }
 }

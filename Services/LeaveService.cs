@@ -1,15 +1,10 @@
 using HRMS.Data;
 using HRMS.Data.Entities;
-
-
-using System.Drawing;
-using HRMS.Data;
 using HRMS.Interfaces;
 using HRMS.Models;
 using Microsoft.EntityFrameworkCore;
 using OfficeOpenXml;
 using OfficeOpenXml.Style;
-using System.Drawing;
 namespace HRMS.Services
 {
     /// <summary>
@@ -20,18 +15,29 @@ namespace HRMS.Services
         private readonly AppDbContext _context;
         public LeaveService(AppDbContext context) => _context = context;
 
+
         /// <summary>
         /// Retrieves a filtered and paginated list of leave requests.
         /// </summary>
-        /// <param name="mode">The filtering mode (e.g., "PendingRequests").</param>
-        /// <param name="month">Optional month filter.</param>
-        /// <param name="year">Optional year filter.</param>
-        /// <param name="page">Current page number.</param>
-        /// <param name="pageSize">Number of records per page.</param>
-        /// <returns>A tuple containing the list of leave requests, total record count, and total page count.</returns>
-        public async Task<(IEnumerable<LeaveRequestViewModel> Items, int TotalRecords, int TotalPages)> GetFilteredLeavesAsync(string mode, int? month, int? year, int page, int pageSize)
+        /// <returns>A tuple containing the leave items, total record count, and total page count.</returns>
+        public async Task<(IEnumerable<LeaveRequestViewModel> Items, int TotalRecords, int TotalPages)> GetFilteredLeavesAsync(
+         string mode, int? month, int? year, int page, int pageSize, int currentUserId, bool isHR, string? employeeId = null)
         {
-            var query = _context.LeaveRequests.Include(l => l.User).Include(l => l.LeaveType).AsQueryable();
+            var query = _context.LeaveRequests.Include(l => l.User).ThenInclude(u => u.Department).Include(l => l.LeaveType).AsQueryable();
+
+            if (!string.IsNullOrEmpty(employeeId))
+            {
+                query = query.Where(l => l.User_Id.ToString() == employeeId);
+            }
+            if (isHR)
+            {
+                query = query.Where(l => l.User.Department.DeptHeadUserId == l.User_Id);
+            }
+            else
+            {
+                query = query.Where(l => l.User.Department.DeptHeadUserId == currentUserId
+                              && l.User_Id != currentUserId);
+            }
 
             if (mode == "PendingRequests")
             {
@@ -69,12 +75,12 @@ namespace HRMS.Services
             return (pagedItems, totalRecords, totalPages);
 
         }
-        // <summary>
-        /// Rejects a pending leave request and restores the user's leave balance.
+        /// <summary>
+        /// Rejects a leave request and restores the user's leave balance.
         /// </summary>
-        /// <param name="leaveRequestId">The ID of the leave request to reject.</param>
+        /// <param name="leaveRequestId">The ID of the leave request.</param>
         /// <param name="remark">The reason for rejection.</param>
-        /// <returns>True if successful, otherwise false.</returns>Leave Decision a twat par 
+        /// <returns>True if the process succeeded; otherwise, false.</returns>
         public async Task<bool> RejectLeaveRequestAsync(int leaveRequestId, string remark)
         {
             using (var transaction = await _context.Database.BeginTransactionAsync())
@@ -118,16 +124,37 @@ namespace HRMS.Services
             }
         }
 
-        public bool UpdateStatus(DecisionViewModel model)
+        /// <summary>
+        /// Updates the status of a leave request based on user authorization.
+        /// </summary>
+        /// <param name="model">The decision details (ID, status, and remarks).</param>
+        /// <param name="currentUserId">The ID of the user processing the request.</param>
+        /// <param name="isHR">Determines if the user has HR access rights.</param>
+        /// <returns>True if the status was successfully updated; otherwise, false.</returns>
+        public bool UpdateStatus(DecisionViewModel model, int currentUserId, bool isHR)
         {
-            var leave = _context.LeaveRequests.Find(model.LeaveRequestId);
-            if (leave == null)
+            var leave = _context.LeaveRequests
+                .Include(l => l.User)
+                .ThenInclude(u => u.Department)
+                .FirstOrDefault(l => l.Leave_Request_Id == model.LeaveRequestId);
+
+            if (leave == null || leave.User == null || leave.User.Department == null)
                 return false;
 
-            // Reject ကို ဒီ method က မလုပ်တော့ဘူး
             if (model.Status.Equals("Rejected", StringComparison.OrdinalIgnoreCase))
                 return false;
 
+            bool isRequesterDeptHead = (leave.User.Department.DeptHeadUserId == leave.User_Id);
+
+            if (isHR)
+            {
+                if (!isRequesterDeptHead) return false;
+            }
+            else
+            {
+                if (leave.User.Department.DeptHeadUserId != currentUserId || isRequesterDeptHead)
+                    return false;
+            }
             leave.status = model.Status;
             leave.remark = model.Remark;
             leave.approved_at = DateTime.UtcNow;
@@ -136,12 +163,11 @@ namespace HRMS.Services
             return true;
         }
 
-
         /// <summary>
-        /// Generates an Excel file stream from a list of leave requests.
+        /// Exports the provided list of leave requests to an Excel file.
         /// </summary>
-        /// <param name="leaves">The list of leave requests to export.</param>
-        /// <returns>A byte array representing the generated Excel file.</returns>
+        /// <param name="leaves">The list of leave requests to be exported.</param>
+        /// <returns>A byte array of the generated Excel file.</returns>
         public byte[] ExportLeaveHistoryToExcel(List<LeaveRequestViewModel> leaves)
         {
             ExcelPackage.LicenseContext = OfficeOpenXml.LicenseContext.NonCommercial;
@@ -158,12 +184,12 @@ namespace HRMS.Services
                     cell.Value = headers[col];
 
                     cell.Style.Font.Bold = true;
-                    cell.Style.Font.Size = 11;
+                    cell.Style.Font.Color.SetColor(System.Drawing.Color.White);
                     cell.Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
                     cell.Style.VerticalAlignment = ExcelVerticalAlignment.Center;
                     cell.Style.Fill.PatternType = ExcelFillStyle.Solid;
-                    cell.Style.Fill.BackgroundColor.SetColor(Color.FromArgb(240, 240, 240));
-                    cell.Style.Border.BorderAround(ExcelBorderStyle.Thin);
+                    cell.Style.Fill.BackgroundColor.SetColor(System.Drawing.ColorTranslator.FromHtml("#4F81BD"));
+
                 }
 
                 for (int i = 0; i < leaves.Count; i++)
@@ -184,7 +210,7 @@ namespace HRMS.Services
                     for (int col = 1; col <= headers.Length; col++)
                     {
                         var cell = worksheet.Cells[row, col];
-                        cell.Style.Border.BorderAround(ExcelBorderStyle.Thin);
+
                         cell.Style.VerticalAlignment = ExcelVerticalAlignment.Center;
 
                         if (col == 1 || col == 6 || col == 7)
