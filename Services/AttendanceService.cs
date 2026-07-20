@@ -1,3 +1,4 @@
+using ClosedXML.Excel;
 using HRMS.Data;
 using HRMS.Data.Entities;
 using HRMS.Interfaces;
@@ -164,24 +165,61 @@ namespace HRMS.Services
         #endregion
 
         #region Attendance Record
+
         /// <summary>
-        /// Queries the database to retrieve a paged, filtered collection of attendance records for administration view, 
-        /// along with supporting dropdown selection lists for departments and employees.
+        /// Retrieves filtered, role-based, and paginated attendance records along with department and employee lists for lookup dropdowns.
+        /// HR can view all employees including DeptHeads. DeptHead cannot view their own records, only their department's employees.
         /// </summary>
-        /// <param name="month">The optional month filter constraint; defaults to the current calendar month if null.</param>
-        /// <param name="year">The optional year filter constraint; defaults to the current calendar year if null.</param>
-        /// <param name="dept">The selected department filter parameter used to target a dedicated corporate division.</param>
-        /// <param name="employee">The selected employee username criteria utilized to isolate personal tracking profiles.</param>
-        /// <param name="page">The current page segment index configuration targeted for index layout slicing.</param>
-        /// <param name="pageSize">The maximum number of rows or record segments allowed per individual page index slice.</param>
-        /// <returns>A structured attendance record view model filled with segmented log metrics and dashboard list states.</returns>
-        public async Task<AttendanceRecordViewModel> GetAttendanceRecordsAsync(int? month, int? year, string? dept, string? employee, int page, int pageSize)
+        public async Task<AttendanceRecordViewModel> GetAttendanceRecordsAsync(int? month, int? year, string? dept, string? employee, int page, int pageSize, string userRole, string userDeptName, string currentUsername)
         {
             int searchMonth = month ?? DateTime.Now.Month;
             int searchYear = year ?? DateTime.Now.Year;
 
             string[] monthNames = { "", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" };
             string monthText = (searchMonth >= 1 && searchMonth <= 12) ? monthNames[searchMonth] : DateTime.Now.ToString("MMMM");
+
+            var query = _context.Set<Attendance>()
+                .Include(a => a.User)
+                .ThenInclude(u => u.Department)
+                .AsQueryable();
+
+            query = query.Where(a => a.Attendance_Date.Month == searchMonth && a.Attendance_Date.Year == searchYear);
+
+            if (userRole == "DeptHead")
+            {
+                
+                if (!string.IsNullOrEmpty(userDeptName))
+                {
+                    query = query.Where(a => a.User != null && a.User.Department != null && a.User.Department.DepartmentName == userDeptName);
+                }
+
+                if (!string.IsNullOrEmpty(currentUsername))
+                {
+                    string lowerUsername = currentUsername.ToLower();
+                    query = query.Where(a => a.User != null && a.User.User_Name.ToLower() != lowerUsername);
+                }
+
+                dept = userDeptName;
+            }
+            else if (userRole == "HR")
+            {
+                if (!string.IsNullOrEmpty(dept) && dept != "Select Department")
+                {
+                    query = query.Where(a => a.User != null && a.User.Department != null && a.User.Department.DepartmentName == dept);
+                }
+            }
+            else
+            {
+                if (!string.IsNullOrEmpty(dept) && dept != "Select Department")
+                {
+                    query = query.Where(a => a.User != null && a.User.Department != null && a.User.Department.DepartmentName == dept);
+                }
+            }
+
+            if (!string.IsNullOrEmpty(employee) && employee != "Select Employee")
+            {
+                query = query.Where(a => a.User != null && a.User.User_Name == employee);
+            }
 
             var allDepartments = await _context.Set<Attendance>()
                 .Include(a => a.User)
@@ -191,30 +229,51 @@ namespace HRMS.Services
                 .Distinct()
                 .OrderBy(d => d)
                 .ToListAsync() ?? new List<string>();
+            
+            var allEmployeesQuery = _context.Set<Attendance>().Include(a => a.User).ThenInclude(u => u.Department).AsQueryable();
 
-            var allEmployees = await _context.Set<Attendance>()
-                .Include(a => a.User)
+            if (userRole == "DeptHead")
+            {
+                if (!string.IsNullOrEmpty(userDeptName))
+                {
+                    allEmployeesQuery = allEmployeesQuery.Where(a => a.User != null && a.User.Department != null && a.User.Department.DepartmentName == userDeptName);
+                }
+
+                if (!string.IsNullOrEmpty(currentUsername))
+                {
+                    string lowerUsername = currentUsername.ToLower();
+                    allEmployeesQuery = allEmployeesQuery.Where(a => a.User != null && a.User.User_Name.ToLower() != lowerUsername);
+                }
+            }
+            else if (userRole == "HR")
+            {
+                if (!string.IsNullOrEmpty(dept) && dept != "Select Department")
+                {
+                    allEmployeesQuery = allEmployeesQuery.Where(a => a.User != null && a.User.Department != null && a.User.Department.DepartmentName == dept);
+                }
+            }
+            else
+            {
+                if (!string.IsNullOrEmpty(dept) && dept != "Select Department")
+                {
+                    allEmployeesQuery = allEmployeesQuery.Where(a => a.User != null && a.User.Department != null && a.User.Department.DepartmentName == dept);
+                }
+            }
+
+            var allEmployees = await allEmployeesQuery
                 .Where(a => a.User != null)
                 .Select(a => a.User.User_Name)
                 .Distinct()
                 .OrderBy(e => e)
                 .ToListAsync() ?? new List<string>();
 
-            var query = _context.Set<Attendance>()
-                .Include(a => a.User)
-                .ThenInclude(u => u.Department)
-                .AsQueryable();
-
-            query = query.Where(a => a.Attendance_Date.Month == searchMonth && a.Attendance_Date.Year == searchYear);
-
-            if (!string.IsNullOrEmpty(dept) && dept != "Select Department")
+            if (!string.IsNullOrEmpty(employee) && employee != "Select Employee" && !allEmployees.Contains(employee))
             {
-                query = query.Where(a => a.User != null && a.User.Department != null && a.User.Department.DepartmentName == dept);
-            }
-
-            if (!string.IsNullOrEmpty(employee) && employee != "Select Employee")
-            {
-                query = query.Where(a => a.User != null && a.User.User_Name == employee);
+                if (userRole != "DeptHead" || string.IsNullOrEmpty(currentUsername) || employee.ToLower() != currentUsername.ToLower())
+                {
+                    allEmployees.Add(employee);
+                    allEmployees = allEmployees.OrderBy(e => e).ToList();
+                }
             }
 
             int totalRecords = await query.CountAsync();
@@ -223,99 +282,138 @@ namespace HRMS.Services
 
             var records = await query
                 .OrderByDescending(a => a.Attendance_Date)
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
                 .ToListAsync() ?? new List<Attendance>();
 
             return new AttendanceRecordViewModel
             {
+                UserRole = userRole,
                 SelectedMonth = searchMonth,
                 DisplayMonthName = monthText,
                 SelectedYear = searchYear,
                 SelectedDept = dept ?? "Select Department",
                 SelectedEmployee = employee ?? "Select Employee",
+                Attendances = records,
+                Departments = allDepartments,
+                Employees = allEmployees,
                 CurrentPage = page,
                 TotalPages = totalPages,
                 TotalRecords = totalRecords,
-                PageSize = pageSize,
-                Departments = allDepartments,
-                Employees = allEmployees,
-                Attendances = records.Select(item => new AttendanceItemViewModel
-                {
-                    User_Id = item.User_Id,
-                    Attendance_Date = item.Attendance_Date,
-                    Check_In = item.Check_In,
-                    Check_Out = item.Check_Out,
-                    Attendance_Status = item.Attendance_Status ?? "Present",
-                    User = new UserViewModel
-                    {
-                        User_Name = item.User?.User_Name ?? "-",
-                        Department = new DepartmentViewModel
-                        {
-                            DepartmentName = item.User?.Department?.DepartmentName ?? "-"
-                        }
-                    }
-                }).ToList()
+                PageSize = pageSize
             };
         }
 
         /// <summary>
-        /// Compiles the filtered database logs into a structured text data stream, appending a UTF-8 signature for spreadsheet compatibility.
+        /// Compiles filtered attendance history datasets matching target criteria and serializes the collections into a binary Excel file byte array stream.
         /// </summary>
-        /// <param name="month">The calendar month criteria mapped to bound target record extractions.</param>
-        /// <param name="year">The calendar year criteria mapped to bound target record extractions.</param>
-        /// <param name="dept">The corporate department query filter used to scope records by division.</param>
-        /// <param name="employee">The employee identification name handle utilized to scope log lists.</param>
-        /// <returns>A continuous binary array stream representation containing raw comma-separated spreadsheet data sequences.</returns>
-        public async Task<byte[]> ExportAttendanceRecordsAsync(int? month, int? year, string? dept, string? employee)
+        /// <param name="month">Optional target selection month indicator parameter filter.</param>
+        /// <param name="year">Optional target selection year indicator parameter filter.</param>
+        /// <param name="dept">Optional departmental classification sequence filter parameter.</param>
+        /// <param name="employee">Optional explicit employee username string parameter identity filter.</param>
+        /// <param name="userRole">The operational authorization role group assigned to the current runtime session context.</param>
+        /// <param name="userDeptName">The specific functional business department tracking name assigned to the calling user context.</param>
+        /// <param name="currentUsername">The unique operational account identity tag string tracking the running session identity.</param>
+        /// <returns>A binary byte array block representing the formatted OpenXML spreadsheet contents ready for file downloads.</returns>
+        public async Task<byte[]> ExportAttendanceRecordsAsync(int? month, int? year, string? dept, string? employee, string userRole, string userDeptName, string currentUsername)
         {
-            int searchMonth = month ?? DateTime.Now.Month;
-            int searchYear = year ?? DateTime.Now.Year;
+           
+            int searchMonth = (month.HasValue && month.Value > 0) ? month.Value : DateTime.UtcNow.Month;
+            int searchYear = (year.HasValue && year.Value > 0) ? year.Value : DateTime.UtcNow.Year;
 
             var query = _context.Set<Attendance>()
                 .Include(a => a.User)
-                .ThenInclude(u => u.Department)
+                .ThenInclude(u => u!.Department)
                 .AsQueryable();
 
+           
             query = query.Where(a => a.Attendance_Date.Month == searchMonth && a.Attendance_Date.Year == searchYear);
 
-            if (!string.IsNullOrEmpty(dept) && dept != "Select Department")
+            if (userRole == "DeptHead")
             {
-                query = query.Where(a => a.User.Department.DepartmentName == dept);
+                query = query.Where(a => a.User != null && a.User.Department != null && a.User.Department.DepartmentName == userDeptName);
+
+                if (!string.IsNullOrEmpty(currentUsername))
+                {
+                    query = query.Where(a => a.User != null && a.User.User_Name.ToLower() != currentUsername.ToLower());
+                }
+            }
+            else
+            {
+                if (!string.IsNullOrEmpty(dept) && dept != "Select Department")
+                {
+                    query = query.Where(a => a.User != null && a.User.Department != null && a.User.Department.DepartmentName == dept);
+                }
             }
 
             if (!string.IsNullOrEmpty(employee) && employee != "Select Employee")
             {
-                query = query.Where(a => a.User.User_Name == employee);
+                query = query.Where(a => a.User != null && a.User.User_Name == employee);
             }
 
             var records = await query.OrderByDescending(a => a.Attendance_Date).ToListAsync();
 
-            var builder = new System.Text.StringBuilder();
-            builder.AppendLine("Employee ID,Employee Name,Department,Date,Check-in,Check-out,Status,Total Work Hours");
-
-            foreach (var item in records)
+            using (var workbook = new XLWorkbook())
             {
-                var userName = item.User?.User_Name ?? "-";
-                var deptName = item.User?.Department?.DepartmentName ?? "-";
-                var dateStr = item.Attendance_Date.ToString("dd MMM yyyy");
-                var checkIn = item.Check_In.ToLocalTime().ToString("hh:mm tt");
-                var checkOut = item.Check_Out.HasValue ? item.Check_Out.Value.ToLocalTime().ToString("hh:mm tt") : "-";
+                var worksheet = workbook.Worksheets.Add("Attendance Records");
 
-                var hours = "0h 00m";
-                if (item.Check_Out.HasValue)
+                
+                worksheet.Cell(1, 1).Value = "Employee ID";
+                worksheet.Cell(1, 2).Value = "Employee Name";
+                worksheet.Cell(1, 3).Value = "Department";
+                worksheet.Cell(1, 4).Value = "Date";
+                worksheet.Cell(1, 5).Value = "Check-in";
+                worksheet.Cell(1, 6).Value = "Check-out";
+                worksheet.Cell(1, 7).Value = "Status";
+                worksheet.Cell(1, 8).Value = "Total Work Hours";
+
+                var headerRange = worksheet.Range("A1:H1");
+                headerRange.Style.Font.Bold = true;
+                headerRange.Style.Fill.BackgroundColor = XLColor.FromHtml("#4F81BD");
+                headerRange.Style.Font.FontColor = XLColor.White;
+
+                int row = 2;
+                foreach (var item in records)
                 {
-                    var duration = item.Check_Out.Value - item.Check_In;
-                    hours = $"{duration.Hours}h {duration.Minutes:D2}m";
+                    var userName = item.User?.User_Name ?? "-";
+                    var deptName = item.User?.Department?.DepartmentName ?? "-";
+                    var dateStr = item.Attendance_Date.ToString("dd MMM yyyy");
+
+                    var checkIn = item.Check_In.ToString("hh:mm tt");
+                    var checkOut = item.Check_Out.HasValue ? item.Check_Out.Value.ToString("hh:mm tt") : "-";
+               
+                    var hours = "0h 00m";
+                    if (item.total_work_hours.HasValue)
+                    {
+                       
+                        hours = $"{item.total_work_hours.Value} hrs";
+                    }
+                    else if (item.Check_Out.HasValue)
+                    {
+                        var duration = item.Check_Out.Value - item.Check_In;
+                        hours = $"{duration.Hours}h {duration.Minutes:D2}m";
+                    }
+
+                    worksheet.Cell(row, 1).Value = "EMP" + item.User_Id.ToString("D3");
+                    worksheet.Cell(row, 2).Value = userName;
+                    worksheet.Cell(row, 3).Value = deptName;
+                    worksheet.Cell(row, 4).Value = dateStr;
+                    worksheet.Cell(row, 5).Value = checkIn;
+                    worksheet.Cell(row, 6).Value = checkOut;
+                    worksheet.Cell(row, 7).Value = item.Attendance_Status;
+                    worksheet.Cell(row, 8).Value = hours;
+
+                    row++;
                 }
 
-                builder.AppendLine($"EMP_{item.User_Id},{userName},{deptName},{dateStr},{checkIn},{checkOut},{item.Attendance_Status},{hours}");
-            }
+                worksheet.Columns().AdjustToContents();
 
-            var preamble = System.Text.Encoding.UTF8.GetPreamble();
-            var bytes = System.Text.Encoding.UTF8.GetBytes(builder.ToString());
-            return preamble.Concat(bytes).ToArray();
+                using (var stream = new MemoryStream())
+                {
+                    workbook.SaveAs(stream);
+                    return stream.ToArray();
+                }
+            }
         }
+
         #endregion
     }
 }

@@ -87,10 +87,10 @@
                         <a asp-controller="Leave" asp-action="LeaveHistory" class="list-group-item list-group-item-action py-3 px-4 @(currentController == "Leave" && currentAction == "LeaveHistory" ? "sidebar-active" : "sidebar-inactive")">
                             <span class="me-3"><i class="fa-solid fa-file-invoice fa-fw"></i></span> Leave History
                         </a>
-                        <a asp-controller="DeptHead" asp-action="Team" class="list-group-item list-group-item-action py-3 px-4 @(currentController == "DeptHead" && currentAction == "Team" ? "sidebar-active" : "sidebar-inactive")">
+                        <a asp-controller="Team" asp-action="MyTeam" class="list-group-item list-group-item-action py-3 px-4 @(currentController == "Team" && currentAction == "MyTeam" ? "sidebar-active" : "sidebar-inactive")">
                             <span class="me-3"><i class="fa-solid fa-users fa-fw"></i></span> My Team
                         </a>
-                        <a asp-controller="DeptHead" asp-action="TeamAttendance" class="list-group-item list-group-item-action py-3 px-4 @(currentController == "DeptHead" && currentAction == "TeamAttendance" ? "sidebar-active" : "sidebar-inactive")">
+                        <a asp-controller="Attendance" asp-action="AttendanceRecord" class="list-group-item list-group-item-action py-3 px-4 @(currentController == "Attendance" && currentAction == "AttendanceRecord" ? "sidebar-active" : "sidebar-inactive")">
                             <span class="me-3"><i class="fa-solid fa-user-clock fa-fw"></i></span> Team Attendance
                         </a>
                         <a asp-controller="Leave" asp-action="LeaveManagement" class="list-group-item list-group-item-action text-white py-3 px-4 @(currentController == "Leave" && currentAction == "LeaveManagement" ? "sidebar-active" : "sidebar-inactive")">

@@ -96,13 +96,14 @@
                         @foreach (var emp in Model.Employees)
                         {
                             <tr class="border-bottom border-light-subtle">
-                                <td class="px-4 py-3">@emp.EmployeeId</td>
+                                <td class="px-4 py-3">EMP@(int.Parse(emp.EmployeeId.ToString()).ToString("D3"))</td>
                                 <td class="px-4 py-3">@emp.EmployeeName</td>
                                 <td class="px-4 py-3">@emp.Department</td>
                                 <td class="px-4 py-3">
 
                                     <button type="button"
-                                            class="btn btn-link text-decoration-none p-0 fw-medium shadow-none text-primary open-popup-btn"
+                                            onclick="openHRDirectoryEditModal('@emp.EmployeeId', false, true)"
+                                            class="btn btn-link text-decoration-none p-0 fw-medium shadow-none text-primary"
                                             data-id="@emp.EmployeeId">
                                         View Details
                                     </button>
@@ -114,46 +115,65 @@
             </table>
         </div>
 
-        <div class="card-footer bg-white p-3 d-flex justify-content-between align-items-center border-top">
-            <p class="text-muted mb-0 fs-13">Showing page <strong>@Model.CurrentPage</strong> of <strong>@Model.TotalPages</strong> (@Model.TotalRecords records)</p>
+        <div class="table-footer px-4 py-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+
+            <p class="text-secondary mb-0 fs-13">
+                @{
+                    int fromRecord = Model.TotalRecords == 0 ? 0 : ((Model.CurrentPage - 1) * Model.PageSize) + 1;
+                    int toRecord = Math.Min(Model.CurrentPage * Model.PageSize, Model.TotalRecords);
+                }
+                <span>Showing @fromRecord to @toRecord of @Model.TotalRecords records</span>
+            </p>
 
             <nav aria-label="Table navigation">
-                <ul class="pagination pagination-sm m-0 gap-1" style="list-style: none; display: flex; padding-left: 0;">
+                <div class="btn-group gap-1" role="group" aria-label="Pagination">
 
-
-                    <li class="page-item @(Model.CurrentPage <= 1 ? "disabled" : "")">
-                        <a class="btn btn-sm btn-outline-secondary text-dark px-3 py-1"
-                           href="@Url.Action("MyTeam", "Team", new { status = Model.SelectedStatus, page = Model.CurrentPage - 1 })"
-                           style="@(Model.CurrentPage <= 1 ? "pointer-events: none; opacity: 0.5;" : "")">
+                    @if (Model.CurrentPage > 1)
+                    {
+                        
+                        <button class="btn-pagination previous-btn"
+                                onclick="location.href='@Url.Action("MyTeam", "Team", new { status = Model.SelectedStatus, page = Model.CurrentPage - 1 })'">
                             Previous
-                        </a>
-                    </li>
+                        </button>
+                    }
+                    else
+                    {
+                        
+                        <button class="btn-pagination previous-btn" disabled>Previous</button>
+                    }
 
                     @for (int i = 1; i <= Model.TotalPages; i++)
                     {
-                        <li class="page-item @(Model.CurrentPage == i ? "active" : "")">
-                            <a class="btn btn-sm @(Model.CurrentPage == i ? "btn-primary text-white" : "btn-outline-secondary text-dark") px-3 py-1 fw-medium"
-                               href="@Url.Action("MyTeam", "Team", new { status = Model.SelectedStatus, page = i })"
-                               style="border-radius: 6px;">
-                                @i
-                            </a>
-                        </li>
+                        
+                        <a href="@Url.Action("MyTeam", new { status = Model.SelectedStatus, page = i })"
+                           class="btn-pagination @(Model.CurrentPage == i ? "btn-primary-active" : "inactive") fw-medium text-sm"
+                           style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center;">
+                            @i
+                        </a>
                     }
 
 
-                    <li class="page-item @(Model.CurrentPage >= Model.TotalPages ? "disabled" : "")">
-                        <a class="btn btn-sm btn-outline-secondary text-dark px-3 py-1"
-                           href="@Url.Action("MyTeam", "Team", new { status = Model.SelectedStatus, page = Model.CurrentPage + 1 })"
-                           style="@(Model.CurrentPage >= Model.TotalPages ? "pointer-events: none; opacity: 0.5;" : "")">
+                    @if (Model.CurrentPage < Model.TotalPages)
+                    {
+                        
+                        <button class="btn-pagination next-btn"
+                                onclick="location.href='@Url.Action("MyTeam", "Team", new { status = Model.SelectedStatus, page = Model.CurrentPage + 1 })'">
                             Next
-                        </a>
-                    </li>
+                        </button>
+                    }
+                    else
+                    {
+                        
+                        <button class="btn-pagination next-btn" disabled>Next</button>
+                    }
 
-                </ul>
+                </div>
             </nav>
         </div>
+
     </div>
 </div>
+
 <div id="popupContainer" class="modal fade show" tabindex="-1" style="display: none; background: rgba(0,0,0,0.5); z-index: 1060; position: fixed; top: 0; left: 0; width: 100%; height: 100%; overflow-y: auto; align-items: center; justify-content: center;">
     <div class="modal-dialog modal-dialog-centered" style="max-width: 55rem; width: 100%; margin: 1.75rem auto; padding: 0 1rem;">
         <div id="popupContent" class="modal-content border-0 p-0 m-0 rounded-3 shadow-lg">
@@ -161,11 +181,6 @@
     </div>
 </div>
 
-@{
-    ViewData["IsMyTeam"] = true;
-}
-
 @section Scripts {
-
-    <script src="~/js/modules/myteam.js"></script>
+    <script src="~/js/modules/attendance.js"></script>
 }
