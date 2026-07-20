@@ -5,35 +5,49 @@
 }
 
 <div class="p-4 w-100">
-    
+
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1 class="fs-4 fw-bold m-0">Holidays</h1>
         <label for="popupToggle"
-                class="btn text-white px-4 py-2 fw-medium shadow-sm custom-btn cursor-pointer">
+               class="btn text-white px-4 py-2 fw-medium shadow-sm custom-btn cursor-pointer" onclick="resetPopupForm()">
             Create Holiday
         </label>
     </div>
 
     <div class="bg-white border border-light-subtle rounded-3 shadow-sm overflow-hidden m-1">
         <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0 text-start">
-                    <thead class="custom-table-thead border-bottom border-light-subtle">
-                        <tr>
-                            <th class="px-4 py-3 border-bottom-0">Holiday Name</th>
-                            <th class="px-4 py-3 border-bottom-0">Start Date</th>
-                            <th class="px-4 py-3 border-bottom-0">End Date</th>
-                        </tr>
-                    </thead>
-                    <tbody class="custom-table-tbody">
+            <table class="table table-hover align-middle mb-0 text-start">
+                <thead class="custom-table-thead border-bottom border-light-subtle">
+                    <tr>
+                        <th class="px-4 py-3 border-bottom-0">Holiday Name</th>
+                        <th class="px-4 py-3 border-bottom-0">Start Date</th>
+                        <th class="px-4 py-3 border-bottom-0">End Date</th>
+                        <th class="px-4 py-3 border-bottom-0 text-center">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="custom-table-tbody">
                     @if (Model != null && Model.Holidays != null && Model.Holidays.Any())
                     {
-                        @foreach(var holiday in Model.Holidays)
+                        @foreach (var holiday in Model.Holidays)
                         {
                             <tr class="border-bottom border-light-subtle">
                                 <td class="px-4 py-3">@holiday.Holiday_Name</td>
                                 <td class="px-4 py-3">@holiday.Start_Date.ToString("dd/MM/yyyy")</td>
                                 <td class="px-4 py-3">
                                     @(holiday.Holiday_Type == "SingleDay" ? "-" : holiday.End_Date.ToString("dd/MM/yyyy"))
+                                </td>
+                                <td class="px-3 py-3 text-center">
+                                    <a asp-action="EditHoliday" asp-controller="Holiday" asp-route-id="@holiday.Holiday_Id" class="btn btn-custom-blue d-inline-flex align-items-center gap-2 px-3 py-1.5 fw-medium shadow-sm">
+                                        <i class="fa-regular fa-pen-to-square"></i>
+                                        <span>Edit</span>
+                                    </a>
+                                    <form asp-action="DeleteHoliday" asp-controller="Holiday" method="post" class="d-inline">
+                                        <input type="hidden" name="id" value="@holiday.Holiday_Id" />
+                                        <button type="submit" class="btn btn-custom-red d-inline-flex align-items-center gap-2 px-3 py-1.5 fw-medium shadow-sm" onclick="return confirm('Are you sure you want to delete this holiday?')">
+                                            <i class="fa-solid fa-trash-can"></i>
+                                            <span>Delete</span>
+                                        </button>
+                                    </form>
                                 </td>
                             </tr>
                         }
@@ -46,14 +60,13 @@
                             </td>
                         </tr>
                     }
-                    </tbody>
-                </table>
-             </div>
-          </div>
-      </div>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
 
-<partial name="HolidaySetupPopup" model="new HRMS.Models.Holiday.HolidayViewModel { Start_Date = DateTime.Today, End_Date = DateTime.Today}" />
-
+<partial name="HolidaySetupPopup" model="Model" />
 @section Scripts {
     <script src="~/js/site.js"></script>
 

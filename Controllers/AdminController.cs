@@ -176,11 +176,21 @@ namespace HRMS.Controllers
         /// </summary>
         /// <returns>A JSON object containing the list of department profiles and position titles.</returns
         [HttpGet]
-        public async Task<IActionResult> GetRegistrationData()
+        public async Task<IActionResult> GetRegistrationData(int roleId)
         {
             var departments = await _employeeService.GetAllDepartmentsAsync();
-
             var positions = Enum.GetNames(typeof(HRMS.Enums.Position.Position));
+
+            if (roleId == 2)
+            {
+                positions = positions.Where(p => p == "HR").ToArray();
+                departments = departments.Where(d => d.DepartmentName == "HR").ToArray();
+            }
+            else
+            {
+                positions = positions.Where(p => p != "HR").ToArray();
+                departments = departments.Where(d => d.DepartmentName != "HR").ToArray();
+            }
 
             return Json(new
             {
@@ -240,7 +250,10 @@ namespace HRMS.Controllers
                 return NotFound(new { message = "Employee not found." });
             }
 
-            ViewBag.Departments = await _employeeService.GetAllDepartmentsAsync();
+            var allDepartments = await _employeeService.GetAllDepartmentsAsync();
+            ViewBag.Departments = allDepartments.Where(d => !d.DepartmentName.Contains("HR", StringComparison.OrdinalIgnoreCase)).ToList();
+            var positions = await _employeeService.GetAllPositionsAsync();
+            ViewBag.Positions = positions ?? new List<string>();
             ViewData["IsHRDirectory"] = isHRDirectory;
             ViewData["IsMyTeam"] = isMyTeam;
 
@@ -255,7 +268,6 @@ namespace HRMS.Controllers
         [HttpPost]
         public async Task<IActionResult> UpdateEmployee([FromBody] HRUpdateViewModel model)
         {
-            Console.WriteLine($"Received Data: ID={model.User_Id}, DeptId={model.ManagedDeptId}, Status={model.AccountStatus}");
             if (model == null || model.User_Id == 0)
             {
                 return Json(new { success = false, message = "Invalid data provided." });

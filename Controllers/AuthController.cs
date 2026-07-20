@@ -147,8 +147,9 @@ namespace HRMS.Controllers
 
             // --- COOKIE AUTHENTICATION ---
             var claims = new List<Claim> {
-                new Claim(   ClaimTypes.NameIdentifier,result.UserId.ToString()),
+                new Claim( ClaimTypes.NameIdentifier,result.UserId.ToString()),
                 new Claim( "AccountId", result.AccountId.ToString()),
+                new Claim( "UserId", result.UserId.ToString()),
                 new Claim( ClaimTypes.Name, result.User_Name),
                 new Claim( ClaimTypes.Email,result.Email),
                 new Claim( ClaimTypes.Role, result.RoleName)

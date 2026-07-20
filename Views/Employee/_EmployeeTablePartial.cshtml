@@ -1,8 +1,9 @@
-@model IEnumerable<HRMS.Models.Employee.EmployeeDirectoryViewModel>
+@using HRMS.Models.Employee
+@model PagedResultViewModel<HRMS.Models.Employee.EmployeeDirectoryViewModel>
 
-@if (Model != null && Model.Any())
+@if (Model != null && Model.Items != null && Model.Items.Any())
 {
-    @foreach(var emp in Model)
+    @foreach(var emp in Model.Items)
     {
         <tr class="border-bottom border-light-subtle">
             <td class="px-4 py-3">@("EMP" + emp.UserId.ToString("D3"))</td>

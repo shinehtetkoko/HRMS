@@ -1,18 +1,21 @@
-using Microsoft.EntityFrameworkCore;
+using HRMS.Data;
 using HRMS.Models;
 using HRMS.Models.Admin;
 using HRMS.Models.Employee;
-using HRMS.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace HRMS.Services
 {
     public class DashboardService : IDashboardService
     {
         private readonly AppDbContext _context;
+        private readonly HealthCheckService _healthCheckService;
 
-        public DashboardService(AppDbContext context)
+        public DashboardService(AppDbContext context, HealthCheckService healthCheckService)
         {
             _context = context;
+            _healthCheckService = healthCheckService;
         }
 
         /// <summary>
@@ -24,6 +27,16 @@ namespace HRMS.Services
             var viewModel = new AdminDashboardViewModel();
             viewModel.TotalDepartments = await _context.Departments.CountAsync();
             viewModel.ActiveEmployees = await _context.Users.CountAsync(e => e.Is_Active);
+            var healthReport = await _healthCheckService.CheckHealthAsync();
+
+            if (healthReport.Status == HealthStatus.Healthy)
+            {
+                viewModel.SystemHealth = "99.9% Up";
+            }
+            else
+            {
+                viewModel.SystemHealth = "Down / Issues Detected";
+            }
 
             var hrUsers = await _context.UserAccounts
                 .Include(u => u.User)

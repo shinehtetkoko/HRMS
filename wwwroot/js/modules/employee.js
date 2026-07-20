@@ -3,12 +3,16 @@
  * @returns {boolean}
  */
 function validateProfileForm() {
-    var phone = document.getElementsByName("NewPhoneNumber")[0].value.trim();
-    var address = document.getElementsByName("NewAddress")[0].value.trim();
+    var phoneInput = document.getElementById("popupNewPhone");
+    var addressInput = document.getElementsByName("NewAddress")[0];
 
-    if (phone === "" && address === "") {
-        alert("Please fill out at least one field (Phone or Address) to submit.");
-        return false; 
+    var phone = phoneInput ? phoneInput.value.trim() : "";
+    var address = addressInput ? addressInput.value.trim() : "";
+
+    var rawPhone = phone.replace(/[^0-9]/g, '');
+
+    if (rawPhone === "" && address === "") {
+        return true;
     }
     return true; 
 }
@@ -36,28 +40,21 @@ document.addEventListener("DOMContentLoaded", function () {
  */
 document.addEventListener("DOMContentLoaded", function () {
     const $ = id => document.getElementById(id);  
-    const tableBody = $("employeeTableBody");
-    if (!tableBody) return;
-
-    function loadEmployeeData() {
-        const status = statusSelect ? statusSelect.value : "Active";
-        const dept = deptSelect ? deptSelect.value : "All";
-
-        fetch(`/Employee/GetFilteredEmployees?status=${status}&department=${dept}`)
-            .then(response => response.text()) 
-            .then(html => {
-                tableBody.innerHTML = html;
-            })
-            .catch(error => console.error("Error loading data:", error));
+    const filterBtn = document.querySelector(".filter-btn");
+    if (filterBtn) {
+        filterBtn.addEventListener("click", function () {
+            const status = $("statusSelect")?.value || "Active";
+            const dept = $("deptSelect")?.value || "All";
+            window.location.href = `/Admin/EmployeeDirectory?status=${status}&department=${dept}&page=1`;
+        });
     }
 
-    document.querySelector(".filter-btn")?.addEventListener("click", loadEmployeeData);
-
-    document.querySelector(".reset-btn")?.addEventListener("click", () => {
-        if ($("statusSelect")) $("statusSelect").value = "Active";
-        if ($("deptSelect")) $("deptSelect").value = "All";
-        loadEmployeeData();
-    });
+    const resetBtn = document.querySelector(".reset-btn");
+    if (resetBtn) {
+        resetBtn.addEventListener("click", function () {
+            window.location.href = '/Admin/EmployeeDirectory?status=Active&department=All&page=1';
+        });
+    }
 
     $("exportExcelBtn")?.addEventListener("click", () => {
         const status = $("statusSelect")?.value || "Active";
@@ -65,6 +62,16 @@ document.addEventListener("DOMContentLoaded", function () {
         window.location.href = `/Employee/ExportEmployeeToExcel?status=${status}&department=${dept}`;
     });
 });
+
+/**
+ * Toggles the visibility of the template link container based on whether a file has been selected.
+ */
+function toggleTemplateLink(input) {
+    const templateContainer = document.getElementById('templateContainer');
+    if (templateContainer) {
+        templateContainer.style.display = input.files.length > 0 ? 'block' : 'none';
+    }
+}
 
 /**
  * handleExcelImport
@@ -95,7 +102,16 @@ async function handleExcelImport(event) {
         a.href = url;
         a.download = "ErrorReport.xlsx";
         a.click();
-        alert("Import finished with errors. Error report has been downloaded.");
+
+        const errorType = response.headers.get("X-Import-Error-Type");
+        if (errorType === "InvalidFormat") {
+            const wantTemplate = confirm("Invalid Template format. Do you want to download the correct template?");
+            if (wantTemplate) {
+                window.location.href = '/Employee/DownloadTemplate';
+            }
+        } else {
+            alert("Import finished with errors. Error report has been downloaded.");
+        }
     } else {
         const result = await response.json();
         alert(result.message);
@@ -135,7 +151,6 @@ async function openEmployeeEditModal(userId, isMyTeam = false) {
         }
 
     } catch (error) {
-        console.error("Error:", error);
         alert("An error occurred while opening the profile.");
     }
 }
@@ -158,7 +173,7 @@ function closeEmployeeEditModal(userId) {
 }
 
 /**
- * Departmetn selection for department head
+ * Department selection for department head
  * @param {any} checkboxId
  * @param {any} containerId
  */
@@ -190,11 +205,23 @@ async function submitEmployeeUpdate(event) {
     const resignDateEl = document.getElementById("txtResignDate");
     const resignReasonEl = document.getElementById("txtResignReason");
 
+    const positionEl = document.getElementById("txtPositionEdit");
+    const deptIdEl = document.getElementById("selectDeptEdit");
+
     const userId = parseInt(userIdEl?.value);
     const isDeptHead = isDeptHeadEl?.checked || false;
 
-    console.log("Dropdown element:", deptSelect);
-    console.log("Dropdown value:", deptSelect ? deptSelect.value : "ID ကို ရှာမတွေ့ပါ");
+    let resignDate = null;
+    let resignReason = null;
+    if (empStatusEl.value === "Active") {
+        resignDate = resignDateEl?.value;
+        resignReason = resignReasonEl?.value;
+    } else {
+        if (!resignDate || !resignReason) {
+            alert("Please fill in Resign Date and Reason.");
+            return;
+        }
+    }
 
     let managedDeptId = null;
     if (isDeptHead && deptSelect && deptSelect.value !== "") {
@@ -207,10 +234,8 @@ async function submitEmployeeUpdate(event) {
         ResignDateStr: resignDateEl?.value || null,
         ResignReason: resignReasonEl?.value || null,
         IsDepartmentHead: isDeptHead,
-        ManagedDeptId: isDeptHead ? parseInt(document.getElementById("targetDeptSelect").value) : null
+        ManagedDeptId: managedDeptId
     };
-
-    console.log("Sending Payload:", payload);
 
     try {
         const response = await fetch('/Admin/UpdateEmployee', {
@@ -229,12 +254,16 @@ async function submitEmployeeUpdate(event) {
             alert("Error: " + (result.message || "Failed to update profile."));
         }
     } catch (error) {
-        console.error("Submission error:", error);
         alert("An error occurred. Please check the console.");
     }
 }
 
 $(document).ready(function () {
+    var successMsg = $('#successMessage').val();
+    if (successMsg) {
+        alert(successMsg);
+    }
+
     initMasks();
 
     $('#registerToggle, #popupToggle').on('change', function () {
@@ -250,7 +279,41 @@ $(document).ready(function () {
  * Initializes input masking format rules for phone number and NRC.
  */
 function initMasks() {
-    $('#regPhone, #popupNewPhone').mask('00-000-000-000');
+    var phoneInput = $('#popupNewPhone, #regPhone');
+
+    phoneInput.unmask();
+    phoneInput.off('keydown.cursorFix input.cursorFix');
+
+    phoneInput.mask('00-000-000-000', {
+        clearIfNotMatch: false,
+        reverse: false
+    });
+
+    phoneInput.on('keydown.cursorFix', function () {
+        this._oldLength = this.value.length;
+        this._oldCursor = this.selectionStart;
+    });
+
+    phoneInput.on('input.cursorFix', function () {
+        var inputEl = this;
+        var savedCursor = inputEl._oldCursor;
+        var oldLen = inputEl._oldLength;
+
+        setTimeout(function () {
+            var newLen = inputEl.value.length;
+
+            if (oldLen !== undefined && newLen > oldLen) {
+                savedCursor += (newLen - oldLen);
+            } else if (oldLen !== undefined && newLen < oldLen) {
+                savedCursor -= (oldLen - newLen);
+            } else {
+                savedCursor = inputEl.selectionStart;
+            }
+
+            inputEl.setSelectionRange(savedCursor, savedCursor);
+        }, 0);
+    });
+
     if ($('#regNrc').length) {
         $('#regNrc').mask('00/AAAAAA(N)000000', {
             translation: {
@@ -265,12 +328,25 @@ function initMasks() {
  * to clean up input masks and extract raw data values right before form submission.
  */
 function setupEventListeners() {
-    $('#frmUpdateEmployee').on('submit', function () {
-        var phone = $('#regPhone').cleanVal();
-        $('#regPhone').val(phone);
+    $('#frmUpdateEmployee, form').off('submit.maskClean');
 
-        var nrc = $('#regNrc').cleanVal();
-        $('#regNrc').val(nrc);
+    $('form').on('submit.maskClean', function (e) {
+        var popupPhone = $('#popupNewPhone');
+        if (popupPhone.length && typeof popupPhone.cleanVal === "function") {
+            var rawPhone = popupPhone.cleanVal();
+            if (!rawPhone) rawPhone = popupPhone.val().replace(/[^0-9]/g, '');
+            popupPhone.val(rawPhone);
+        }
+
+        var regPhone = $('#regPhone');
+        if (regPhone.length && typeof regPhone.cleanVal === "function") {
+            regPhone.val(regPhone.cleanVal());
+        }
+
+        var regNrc = $('#regNrc');
+        if (regNrc.length && typeof regNrc.cleanVal === "function") {
+            regNrc.val(regNrc.cleanVal());
+        }
     });
 }
 
@@ -278,7 +354,9 @@ function setupEventListeners() {
  * Fetches available position and department options.
  */
 function loadRegistrationOptions() {
-    fetch('/Admin/GetRegistrationData')
+    const roleId = parseInt(document.getElementById("regRoleId").value);
+
+    fetch('/Admin/GetRegistrationData?roleId=${roleId}')
         .then(response => response.json())
         .then(data => {
 
@@ -296,8 +374,12 @@ function loadRegistrationOptions() {
         });
 }
 
-document.getElementById("registerToggle").addEventListener("change", function () {
-    if (this.checked) {
-        loadRegistrationOptions();
-    }
-})
+var registerToggle = document.getElementById("registerToggle");
+
+if (registerToggle) {
+    registerToggle.addEventListener("change", function () {
+        if (this.checked) {
+            loadRegistrationOptions();
+        }
+    });
+}

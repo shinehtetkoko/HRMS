@@ -6,7 +6,7 @@
     Layout = "~/Views/Shared/_Layout.cshtml";
 }
 @inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Xsrf
-@functions{
+@functions {
     public string GetAntiXsrfRequestToken()
     {
         return Xsrf.GetAndStoreTokens(Context).RequestToken;
@@ -47,16 +47,16 @@
                     {
                         foreach (var dept in ViewBag.Departments)
                         {
-                            <option value="@dept">@dept</option>
+                            <option value="@dept" selected="@(ViewBag.SelectedDept == dept)">@dept</option>
                         }
                     }
                 </select>
             </div>
-            
+
             <div class="col-auto d-flex gap-2">
                 <button class="btn btn-primary px-4 py-2 text-sm fw-medium shadow-sm filter-btn">Filter</button>
- 
-                <button class="btn btn-secondary px-4 py-2 text-sm fw-medium shadow-sm reset-btn">Reset</button>               
+
+                <button class="btn btn-secondary px-4 py-2 text-sm fw-medium shadow-sm reset-btn">Reset</button>
             </div>
 
             <div class="ms-md-auto flex-shrink-0 d-flex align-items-center gap-2">
@@ -64,10 +64,10 @@
                 <label class="btn px-3 d-flex align-items-center justify-content-center shadow-sm text-uppercase fw-bold m-0 cursor-pointer select-none btn-import-excel">
                     <i class="fa-solid fa-chart-simple"></i>
                     <span class="ms-2 tracking-wide">Import Excel</span>
-                    <input type="file" accept=".xlsx, .xls" class="d-none" onchange="handleExcelImport(event)">
+                    <input type="file" accept=".xlsx, .xls" class="d-none" onchange="toggleTemplateLink(this); handleExcelImport(event)">
                 </label>
 
-                <button id="exportExcelBtn" class="btn px-3 d-flex align-items-center justify-content-center shadow-sm text-uppercase fw-bold btn-export-excel">
+                <button id="exportExcelBtn" class="btn px-3 d-flex align-items-center justify-content-center shadow-sm text-uppercase fw-bold btn-export-excel" @(ViewBag.TotalRecords == 0 ? "disabled" : "")>
                     <i class="fa-solid fa-download"></i>
                     <span class="ms-2">Export to Excel</span>
                 </button>
@@ -89,8 +89,7 @@
                     </tr>
                 </thead>
                 <tbody id="employeeTableBody" class="custom-table-tbody">
-                    
-                    <partial name="_EmployeeTablePartial" model="Model.EmployeeDirectoryList" />
+                    <partial name="_EmployeeTablePartial" model="Model.PagedResult" />
                 </tbody>
 
             </table>
@@ -100,17 +99,18 @@
             int currentPage = (int)(ViewBag.CurrentPage ?? 1);
             int totalRecords = (int)(ViewBag.TotalRecords ?? 0);
             int totalPages = (int)(ViewBag.TotalPages ?? 1);
-            int pageSize = 1; 
+            int pageSize = 10;
 
+            bool hasRecords = Model.EmployeeDirectoryList != null && Model.EmployeeDirectoryList.Any();
             int fromRecord = totalRecords == 0 ? 0 : ((currentPage - 1) * pageSize) + 1;
             int toRecord = Math.Min(currentPage * pageSize, totalRecords);
         }
 
-        <div class="table-footer px-4 py-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div id="paginationContainer" class="table-footer px-4 py-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
             <p class="mb-0 text-secondary">
-                @if (totalRecords == 0)
+                @if (!hasRecords)
                 {
-                    <span>No records found</span>
+                    <span>Showing 0 to 0 of 0 records</span>
                 }
                 else
                 {
@@ -118,41 +118,34 @@
                 }
             </p>
 
-            @if (totalPages > 1)
-            {
-                <div class="btn-group gap-1" role="group" aria-label="Pagination" id="paginationGroup" data-current="@currentPage" data-total="@totalPages">
+            <div class="btn-group gap-1" role="group" aria-label="Pagination">
 
-                    @if (currentPage > 1)
-                    {
-                        <button class="btn-pagination"
-                            @(currentPage <= 1 ? "disabled" : "") onclick="location.href='@Url.Action("EmployeeDirectory", new { page = currentPage - 1 })'">
-                            Previous
-                        </button>
-                    }
-                    else
-                    {
-                        <button class="btn-pagination">Previous</button>
-                    }
+                <button type="button" class="btn-pagination @(currentPage <= 1 ? "disabled" : "")"
+                        onclick="window.location.href='@Url.Action("EmployeeDirectory", new { page = currentPage - 1, status = ViewBag.CurrentStatus, department = ViewBag.SelectedDept })'">
+                    Previous
+                </button>
 
+                @if (totalPages == 0)
+                {
+                    <button type="button" class="btn-pagination active">1</button>
+                }
+                else
+                {
                     @for (int i = 1; i <= totalPages; i++)
                     {
-                        <button class="btn-pagination @(currentPage == i ? "active" : "") onclick="location.href='@Url.Action("EmployeeDirectory", new { page = i })'">
+                        <button type="button" class="btn-pagination @(currentPage == i ? "active" : "")"
+                                onclick="window.location.href='@Url.Action("EmployeeDirectory", new { page = i, status = ViewBag.CurrentStatus, department = ViewBag.SelectedDept })'">
                             @i
                         </button>
                     }
+                }
 
-                    @if (currentPage < totalPages)
-                    {
-                        <a class="btn-pagination" href="@Url.Action("EmployeeDirectory", new { page = currentPage + 1, status = ViewBag.SelectedStatus, department = ViewBag.SelectedDept })">Next</a>
-                    }
-                    else
-                    {
-                        <button class="btn-pagination" @(currentPage >= totalPages ? "disabled" : "") onclick="location.href='@Url.Action("EmployeeDirectory", new { page = currentPage + 1 })'">
-                            Next
-                        </button>
-                    }
-                </div>
-            }
+                <button type="button" class="btn-pagination @(currentPage >= (totalPages == 0 ? 1 : totalPages) ? "disabled" : "")"
+                        onclick="window.location.href='@Url.Action("EmployeeDirectory", new { page = currentPage + 1, status = ViewBag.CurrentStatus, department = ViewBag.SelectedDept })'">
+                    Next
+                </button>
+            </div>
+
         </div>
     </div>
 </div>

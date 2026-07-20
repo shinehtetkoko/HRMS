@@ -81,12 +81,26 @@
 
                     <div class="col-12 col-md-6">
                         <label class="form-label fw-bold text-dark mb-1">Position</label>
-                        <input type="text" readonly value="@Model.Position" class="form-control form-control-sm bg-light text-secondary border-light-subtle py-1.5 style-readonly cursor-not-allowed">
+                        <select id="txtPositionEdit" class="form-select form-select-sm py-1.5">
+                            @foreach (var pos in ViewBag.Positions)
+                            {
+                                <option value="@pos" selected="@(Model.Position == pos ? "selected" : null)">
+                                    @pos
+                                </option>
+                            }
+                        </select>
                     </div>
 
                     <div class="col-12 col-md-6">
                         <label class="form-label fw-bold text-dark mb-1">Department</label>
-                        <input type="text" readonly value="@Model.DepartmentName" class="form-control form-control-sm bg-light text-secondary border-light-subtle py-1.5 style-readonly cursor-not-allowed">
+                        <select id="selectDeptEdit" name="DepartmentId" class="form-select form-select-sm">
+                            @foreach (var dept in ViewBag.Departments)
+                            {
+                                <option value="@dept.DepartmentId" selected="@(dept.DepartmentId == Model.Dept_Id ? "selected" : null)">
+                                    @dept.DepartmentName
+                                </option>
+                            }
+                        </select>
                     </div>
 
                     <div class="col-12 col-md-6">

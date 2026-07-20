@@ -1,3 +1,4 @@
+
 using BCrypt.Net;
 using OfficeOpenXml;
 using ClosedXML.Excel;
@@ -14,6 +15,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using HRMS.Enums;
 using HRMS.Enums.Position;
+using Microsoft.AspNetCore.Hosting;
 
 namespace HRMS.Services
 {
@@ -21,10 +23,13 @@ namespace HRMS.Services
     {
         private readonly AppDbContext _context;
         private readonly IEmailService _emailService;
+        private readonly IWebHostEnvironment _env;
 
-        public EmployeeService(AppDbContext context, IEmailService emailService)
+
+        public EmployeeService(AppDbContext context, IWebHostEnvironment env, IEmailService emailService)
         {
             _context = context;
+            _env = env;
             _emailService = emailService;
         }
 
@@ -36,6 +41,23 @@ namespace HRMS.Services
         /// <returns>A tuple indicating success status and a feedback response message.</returns>
         public async Task<(bool Success, string Message)> RegisterNewUserAccountAsync(UserRegisterViewModel model)
         {
+            if (!Regex.IsMatch(model.User_Name, @"^[a-zA-Z\s]+$"))
+            {
+                return (false, "Name should not contain special characters or numbers.");
+            }
+
+            string nrcPattern = @"^\d{1,2}/[A-Z]{6}\([A-Z]\)\d{6}$";
+            if (!Regex.IsMatch(model.Nrc, nrcPattern))
+            {
+                return (false, "Invalid NRC format. Please use the format: 12/MAMANA(N)123456");
+            }
+
+            var phoneRegex = new Regex(@"^09[0-9\-]{7,12}$");
+            if (!phoneRegex.IsMatch(model.User_Ph_No.Trim()))
+            {
+                return (false, "Please enter a valid Myanmar phone number format (starting with 09).");
+            }
+
             using var transaction = await _context.Database.BeginTransactionAsync();
 
             try
@@ -190,6 +212,7 @@ namespace HRMS.Services
                 Married_Status = user.Married_Status,
                 Position = user.Position,
                 DepartmentName = user.Department?.DepartmentName ?? "No Department",
+                Dept_Id = user.Dept_Id,
                 Hired_Date = user.Hired_Date,
                 Qualification = user.Qualification,
                 User_Ph_No = user.User_Ph_No,
@@ -278,7 +301,8 @@ namespace HRMS.Services
                 var user = await _context.Set<User>().FindAsync(model.User_Id);
                 if (user == null) return false;
 
-                user.Dept_Id = model.ManagedDeptId ?? user.Dept_Id;
+                user.Position = model.Position ?? user.Position;
+                user.Dept_Id = model.ManagedDeptId ?? model.Dept_Id ?? user.Dept_Id;
                 user.Is_Active = (model.AccountStatus == "Active");
                 user.updated_at = DateTime.UtcNow;
 
@@ -307,7 +331,6 @@ namespace HRMS.Services
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                Console.WriteLine(ex.Message);
                 return false;
             }
         }
@@ -357,25 +380,70 @@ namespace HRMS.Services
         /// </summary>
         /// <param name="request">The view model containing the proposed profile changes.</param>
         /// <returns>True if the request submitted sucessfully.</returns>
-        public async Task<bool> SubmitProfileUpdateRequestAsync(UpdateProfileRequestViewModel request)
+        public async Task<string?> SubmitProfileUpdateRequestAsync(UpdateProfileRequestViewModel request)
         {
             if (string.IsNullOrWhiteSpace(request.NewPhoneNumber) && string.IsNullOrWhiteSpace(request.NewAddress))
             {
-                return false;
+                return "Please fill out at least one field (Phone or Address) to update your profile."; ;
+            }
+
+            var userAccount = await _context.UserAccounts
+                .Include(ua => ua.User)
+                .FirstOrDefaultAsync(ua => ua.Account_Id == request.UserId || ua.User_Id == request.UserId);
+
+            if (userAccount == null) return "User account not found.";
+            if (userAccount.User == null) return "Employee profile details not found.";
+
+            int realUserId = userAccount.User_Id ?? 0;
+
+            string? requestPhone = string.IsNullOrWhiteSpace(request.NewPhoneNumber) ? null : request.NewPhoneNumber.Trim();
+            string? requestAddress = string.IsNullOrWhiteSpace(request.NewAddress) ? null : request.NewAddress.Trim();
+
+            string? currentPhone = userAccount.User.User_Ph_No?.Trim();
+            string? currentAddress = userAccount.User.Address?.Trim();
+
+            if (requestPhone != null && requestAddress == null && requestPhone == currentPhone)
+            {
+                return "The new phone number must be different from your current phone number.";
+            }
+
+            if (requestAddress != null && requestPhone == null && requestAddress == currentAddress)
+            {
+                return "The new address must be different from your current address.";
+            }
+
+            if (requestPhone != null && requestAddress != null && requestPhone == currentPhone && requestAddress == currentAddress)
+            {
+                return "No changes detected. Both values are identical to your current profile.";
+            }
+
+            bool hasPendingRequest = await _context.ProfileUpdateRequests
+                .AnyAsync(r => r.UserId == realUserId && r.Status == "Pending");
+
+            if (hasPendingRequest)
+            {
+                return "You cannot submit a new request while your previous request is still pending HR approval.";
             }
 
             if (!string.IsNullOrWhiteSpace(request.NewPhoneNumber))
             {
-                var phoneRegex = new Regex(@"^09[0-9\-]{7,10}$");
+                var phoneRegex = new Regex(@"^09[0-9\-]{7,12}$");
                 if (!phoneRegex.IsMatch(request.NewPhoneNumber.Trim()))
                 {
-                    return false;
+                    return "Please enter a valid Myanmar phone number format (starting with 09).";
+                }
+                bool isPhoneAlreadyExists = await _context.Users
+                    .AnyAsync(u => u.User_Ph_No == request.NewPhoneNumber.Trim() && u.User_Id != realUserId);
+
+                if (isPhoneAlreadyExists)
+                {
+                    return "This phone number is already registered by another employee.";
                 }
             }
 
             var updateRequest = new ProfileUpdateRequest
             {
-                UserId = request.UserId,
+                UserId = realUserId,
                 NewPhoneNumber = request.NewPhoneNumber?.Trim(),
                 NewAddress = request.NewAddress?.Trim(),
                 Status = "Pending",
@@ -384,7 +452,7 @@ namespace HRMS.Services
             _context.ProfileUpdateRequests.Add(updateRequest);
             await _context.SaveChangesAsync();
 
-            return true;
+            return null;
         }
         #endregion
 
@@ -396,6 +464,7 @@ namespace HRMS.Services
         public async Task<IEnumerable<string>> GetDepartmentNamesAsync()
         {
             return await _context.Departments
+                                 .Where(d => d.DepartmentName != "HR") 
                                  .Select(d => d.DepartmentName)
                                  .Distinct()
                                  .ToListAsync();
@@ -408,6 +477,20 @@ namespace HRMS.Services
         public async Task<IEnumerable<Department>> GetAllDepartmentsAsync()
         {
             return await _context.Departments.ToListAsync();
+        }
+
+        /// <summary>
+        /// Retrieves a distinct list of active employee positions from the database, excluding HR roles.
+        /// </summary>
+        /// <returns>Collection of positions.</returns>
+        public async Task<List<string>> GetAllPositionsAsync()
+        {
+            var positions = Enum.GetNames(typeof(Position))
+                        .ToList() 
+                        .Where(p => p != "HR")
+                        .ToList();
+
+            return positions;
         }
 
         // <summary>
@@ -524,6 +607,15 @@ namespace HRMS.Services
         }
 
         /// <summary>
+        /// Constructs the file system path to the Excel employee import spreadsheet template.
+        /// </summary>
+        /// <returns>The string mapping directly to the web environment file structure.</returns>
+        public string GetTemplateFilePath()
+        {
+            return Path.Combine(_env.WebRootPath, "files", "Employee_Import_Template.xlsx");
+        }
+
+        /// <summary>
         /// Read and validate uploaded excel file.
         /// </summary>
         /// <param name="file">The uploaded excel file.</param>
@@ -533,6 +625,19 @@ namespace HRMS.Services
             var validList = new List<EmployeeImportDtoViewModel>();
             var errorRows = new List<EmployeeImportDtoViewModel>();
 
+            var extension = Path.GetExtension(file.FileName).ToLower();
+            if (extension != ".xlsx" && extension != ".xls")
+            {
+                errorRows.Add(new EmployeeImportDtoViewModel { ErrorMessage = "Invalid file type. Please upload an Excel file." });
+                return (validList, errorRows);
+            }
+
+            if (file == null || file.Length == 0)
+            {
+                errorRows.Add(new EmployeeImportDtoViewModel { ErrorMessage = "The uploaded file is empty." });
+                return (validList, errorRows);
+            }
+
             ExcelPackage.LicenseContext = OfficeOpenXml.LicenseContext.NonCommercial;
             using (var stream = new MemoryStream())
             {
@@ -540,10 +645,44 @@ namespace HRMS.Services
                 using (var package = new ExcelPackage(stream))
                 {
                     var worksheet = package.Workbook.Worksheets[0];
+                    if (worksheet.Dimension == null)
+                    {
+                        errorRows.Add(new EmployeeImportDtoViewModel { ErrorMessage = "Invalid Template. The file is empty." });
+                        return (validList, errorRows);
+                    }
+
                     int rowCount = worksheet.Dimension.Rows;
+                    int maxAllowedRows = 50;
+
+                    string[] expectedHeaders = { "User_Name", "Department_Name", "Gender", "Nrc", "Dob", "Married_Status", "Position", "Hired_Date", "Qualification", "User_Ph_No", "Address", "Email" };
+                    for (int i = 0; i < expectedHeaders.Length; i++)
+                    {
+                        if (worksheet.Cells[1, i + 1].Value?.ToString() != expectedHeaders[i])
+                        {
+                            errorRows.Add(new EmployeeImportDtoViewModel { ErrorMessage = "Invalid Template. Please use the correct Excel template." });
+                            return (validList, errorRows);
+                        }
+                    }
+
+                    if (rowCount < 2)
+                    {
+                        errorRows.Add(new EmployeeImportDtoViewModel { ErrorMessage = "The Excel file contains no data." });
+                        return (validList, errorRows);
+                    }
+
+                    if (rowCount > (maxAllowedRows + 1))
+                    {
+                        errorRows.Add(new EmployeeImportDtoViewModel { ErrorMessage = $"File exceeds the maximum limit of {maxAllowedRows} rows." });
+                        return (validList, errorRows);
+                    }
 
                     for (int row = 2; row <= rowCount; row++)
                     {
+                        if (worksheet.Cells[row, 1].Value == null || string.IsNullOrWhiteSpace(worksheet.Cells[row, 1].Value.ToString()))
+                        {
+                            continue;
+                        }
+
                         var currentErrorMessages = new List<string>();
                         string nameFromExcel = worksheet.Cells[row, 1].Value?.ToString();
 
@@ -569,19 +708,20 @@ namespace HRMS.Services
                         {
                             currentErrorMessages.Add("Name should not contain special characters");
                         }
-                        string posString = worksheet.Cells[row, 7].Value?.ToString();
 
-                        if (!Enum.TryParse(posString, out Position pos))
+                        Position pos = 0;
+                        string posString = worksheet.Cells[row, 7].Value?.ToString();
+                        if (!string.IsNullOrWhiteSpace(posString))
                         {
-                            currentErrorMessages.Add("Invalid Position: " + posString);
-                        }
-                        if (currentErrorMessages.Any())
-                        {
-                            errorRows.Add(new EmployeeImportDtoViewModel
+                            if (!Enum.TryParse(posString, out pos))
                             {
-                                RowNumber = row,
-                            });
+                                currentErrorMessages.Add("Invalid Position: " + posString);
+                            }
                         }
+
+                        string genderValue = worksheet.Cells[row, 3].Value?.ToString();
+                        string marriedValue = worksheet.Cells[row, 6].Value?.ToString();
+
                         var dto = new EmployeeImportDtoViewModel
                         {
                             RowNumber = row,
@@ -598,7 +738,39 @@ namespace HRMS.Services
                             Address = worksheet.Cells[row, 11].Value?.ToString(),
                             Email = worksheet.Cells[row, 12].Value?.ToString()
                         };
-                        validList.Add(dto);
+
+                        var dobRaw = worksheet.Cells[row, 5].Value?.ToString();
+                        if (!string.IsNullOrWhiteSpace(dobRaw) && dto.Dob == null)
+                        {
+                            currentErrorMessages.Add("Invalid Date Format for DOB");
+                        }
+
+                        var hiredRaw = worksheet.Cells[row, 8].Value?.ToString();
+                        if (!string.IsNullOrWhiteSpace(hiredRaw) && dto.Hired_Date == null)
+                        {
+                            currentErrorMessages.Add("Invalid Date Format for Hired Date");
+                        }
+
+                        if (dto.Department_Name?.Trim().Equals("HR", StringComparison.OrdinalIgnoreCase) == true)
+                        {
+                            currentErrorMessages.Add("Department cannot be HR.");
+                        }
+
+                        if (pos.ToString().Equals("HR", StringComparison.OrdinalIgnoreCase))
+                        {
+                            currentErrorMessages.Add("Position cannot be HR.");
+                        }
+
+                        if (currentErrorMessages.Any())
+                        {
+                            dto.ErrorMessage = string.Join(", ", currentErrorMessages);
+                            errorRows.Add(dto);
+                        }
+                        else
+                        {
+                            validList.Add(dto);
+                        }
+
                     }
                 }
             }
@@ -613,6 +785,7 @@ namespace HRMS.Services
         public async Task<(bool Success, List<EmployeeImportDtoViewModel> Errors)> ImportEmployeesFromExcel(List<EmployeeImportDtoViewModel> dtos)
         {
             var errorList = new List<EmployeeImportDtoViewModel>();
+            var seenRecords = new HashSet<string>();
             var employeeRoleId = _context.Roles.FirstOrDefault(r => r.Role_Name == "Employee")?.Role_Id;
             var departments = _context.Departments.ToList();
 
@@ -621,38 +794,55 @@ namespace HRMS.Services
             var existingEmails = await _context.UserAccounts.Select(ua => ua.Email).ToListAsync();
 
             bool importedAtLeastOne = false;
-            int index = 0;
             dtos = dtos.OrderBy(d => d.RowNumber).ToList();
+
+            string nrcPattern = @"^\d{1,2}/[A-Z]{6}\([A-Z]\)\d{6}$";
+            string phonePattern = @"^\d{8,10}$";
+
             foreach (var dto in dtos)
             {
-                index++;
-                
-                string displayName = string.IsNullOrEmpty(dto.User_Name) ? $"Row {dto.RowNumber}" : dto.User_Name;
                 List<string> errors = new List<string>();
-                
-                var dept = departments.FirstOrDefault(d => d.DepartmentName == dto.Department_Name);
+                string uniqueKey = $"{dto.Nrc}_{dto.Email}_{dto.User_Ph_No}".ToLower();
 
+                if (!string.IsNullOrEmpty(dto.ErrorMessage)) errors.Add(dto.ErrorMessage);
+
+                if (seenRecords.Contains(uniqueKey)) errors.Add("Duplicate rows");
+                else seenRecords.Add(uniqueKey);
+
+                if (employeeRoleId == null) return (false, new List<EmployeeImportDtoViewModel> { new EmployeeImportDtoViewModel { ErrorMessage = "System Error: Role 'Employee' not found." } });
+
+                var dept = departments.FirstOrDefault(d => d.DepartmentName.Trim().Equals(dto.Department_Name?.Trim(), StringComparison.OrdinalIgnoreCase));
                 if (dept == null) errors.Add("Department not found");
 
+                if (string.IsNullOrEmpty(dto.User_Ph_No)) errors.Add("Phone Number is required");
+                else if (!Regex.IsMatch(dto.User_Ph_No, phonePattern)) errors.Add("Invalid Phone Number format. Must be 8 to 10 digits without special characters.");
+                else if (existingPhones.Contains(dto.User_Ph_No)) errors.Add("Phone already exists");
 
-                if (!string.IsNullOrEmpty(dto.User_Ph_No) && !dto.User_Ph_No.All(char.IsDigit))
-                {
-                    errors.Add("Invalid Phone Number");
-                }
+                if (!string.IsNullOrEmpty(dto.Email) && !dto.Email.Contains("@")) errors.Add("Invalid Email format");
+                if (existingEmails.Contains(dto.Email)) errors.Add("Email already exists");
 
-                if (!string.IsNullOrEmpty(dto.Email) && !dto.Email.Contains("@"))
-                {
-                    errors.Add("Invalid Email format");
-                }
                 if (!Enum.IsDefined(typeof(Position), dto.Position))
                 {
                     errors.Add("Invalid Position");
                 }
 
                 if (dto.Dob == DateTime.MinValue || dto.Hired_Date == DateTime.MinValue) errors.Add("Invalid Date");
-                if (existingNrcs.Contains(dto.Nrc)) errors.Add("NRC already exists");
-                if (existingPhones.Contains(dto.User_Ph_No)) errors.Add("Phone already exists");
-                if (existingEmails.Contains(dto.Email)) errors.Add("Email already exists");
+
+                if (string.IsNullOrEmpty(dto.Nrc))
+                {
+                    errors.Add("NRC is required");
+                }
+                else if (!Regex.IsMatch(dto.Nrc, nrcPattern))
+                {
+                    errors.Add("Invalid NRC format. Expected: 00/AAAAAA(N)000000");
+                }
+                else
+                {
+                    if (existingNrcs.Contains(dto.Nrc))
+                    {
+                        errors.Add("NRC already exists");
+                    }
+                }
 
                 if (errors.Count > 0)
                 {
@@ -748,19 +938,27 @@ namespace HRMS.Services
         /// <summary>
         /// Approve Profile Update Request.
         /// </summary>
-        /// <param name="userId">The ID of the user whose profile is being updated.</param>
+        /// <param name="accountId">The ID of the user account whose profile is being updated.</param>
         /// <param name="reviewedByUserId">The ID of the HR manager reviewing the request.</param>
         /// <returns>True if updates were successfully applied.</returns>
-        public async Task<bool> ApproveProfileUpdateAsync(int userId, int reviewedByUserId)
+        public async Task<bool> ApproveProfileUpdateAsync(int accountId, int reviewedByUserId)
         {
+            var userAccount = await _context.UserAccounts
+                .Include(ua => ua.User)
+                .FirstOrDefaultAsync(ua => ua.User_Id == accountId);
+
+            if (userAccount == null || userAccount.User == null) return false;
+
+            var user = userAccount.User;
+
+            int targetUserId = user.User_Id;
+
             var pendingRequests = await _context.ProfileUpdateRequests
-                .Where(r => r.UserId == userId && r.Status == "Pending")
+                .Where(r => r.UserId == accountId && r.Status == "Pending")
                 .ToListAsync();
 
             if (!pendingRequests.Any()) return false;
 
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.User_Id == userId);
-            if (user == null) return false;
             var latestRequest = pendingRequests.OrderByDescending(r => r.CreatedAt).First();
             if (!string.IsNullOrEmpty(latestRequest.NewPhoneNumber))
             {
