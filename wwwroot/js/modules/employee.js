@@ -211,12 +211,22 @@ async function submitEmployeeUpdate(event) {
     const userId = parseInt(userIdEl?.value);
     const isDeptHead = isDeptHeadEl?.checked || false;
 
-    let resignDate = null;
-    let resignReason = null;
-    if (empStatusEl.value === "Active") {
-        resignDate = resignDateEl?.value;
-        resignReason = resignReasonEl?.value;
-    } else {
+    // let resignDate = null;
+    // let resignReason = null;
+    // if (empStatusEl.value === "Active") {
+    //     resignDate = resignDateEl?.value;
+    //     resignReason = resignReasonEl?.value;
+    // } else {
+    //     if (!resignDate || !resignReason) {
+    //         alert("Please fill in Resign Date and Reason.");
+    //         return;
+    //     }
+    // }
+
+    let resignDate = resignDateEl?.value?.trim() || "";
+    let resignReason = resignReasonEl?.value?.trim() || "";
+
+    if (empStatusEl.value === "Resigned") {
         if (!resignDate || !resignReason) {
             alert("Please fill in Resign Date and Reason.");
             return;
@@ -230,6 +240,8 @@ async function submitEmployeeUpdate(event) {
 
     const payload = {
         User_Id: userId,
+        Position: positionEl?.value || "",
+        Dept_Id: deptIdEl ? parseInt(deptIdEl.value) : null,
         AccountStatus: empStatusEl?.value || "Active",
         ResignDateStr: resignDateEl?.value || null,
         ResignReason: resignReasonEl?.value || null,
@@ -356,7 +368,7 @@ function setupEventListeners() {
 function loadRegistrationOptions() {
     const roleId = parseInt(document.getElementById("regRoleId").value);
 
-    fetch('/Admin/GetRegistrationData?roleId=${roleId}')
+    fetch(`/Admin/GetRegistrationData?roleId=${roleId}`)
         .then(response => response.json())
         .then(data => {
 
