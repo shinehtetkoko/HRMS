@@ -11,6 +11,7 @@ namespace HRMS.Models.Attendance
         [Required(ErrorMessage = "Check-in mode is required.")]
         public string CheckInMode { get; set; } = string.Empty;
 
+        [StringLength(50, ErrorMessage = "Location details must be 50 characters or less.")]
         public string? LocationDetails { get; set; }
 
         public IFormFile? Attachment { get; set; }
