@@ -81,7 +81,7 @@
 
                     <div class="col-12 col-md-6">
                         <label class="form-label fw-bold text-dark mb-1">Position</label>
-                        <select id="txtPositionEdit" class="form-select form-select-sm py-1.5">
+                        <select id="txtPositionEdit" class="form-select form-select-sm py-1.5 @(isHRDirectory ? "bg-light text-secondary cursor-not-allowed" : "")" @(isHRDirectory ? "disabled" : "")>
                             @foreach (var pos in ViewBag.Positions)
                             {
                                 <option value="@pos" selected="@(Model.Position == pos ? "selected" : null)">
@@ -93,7 +93,7 @@
 
                     <div class="col-12 col-md-6">
                         <label class="form-label fw-bold text-dark mb-1">Department</label>
-                        <select id="selectDeptEdit" name="DepartmentId" class="form-select form-select-sm">
+                        <select id="selectDeptEdit" name="DepartmentId" class="form-select form-select-sm @(isHRDirectory ? "bg-light text-secondary cursor-not-allowed" : "")" @(isHRDirectory ? "disabled" : "")>
                             @foreach (var dept in ViewBag.Departments)
                             {
                                 <option value="@dept.DepartmentId" selected="@(dept.DepartmentId == Model.Dept_Id ? "selected" : null)">
