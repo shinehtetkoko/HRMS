@@ -25,5 +25,6 @@ namespace HRMS.Interfaces
         (IEnumerable<LeaveDashboardViewModel> List, int TotalCount) GetLeaveHistory(int userId, int m, int y, int page, int pageSize);
         Task<List<object>> GetLeaveRequestsWithDetails();
         Task<bool> DeleteLeaveRequestAsync(int leaveRequestId);
+        Task<int> CalculateLeaveDaysAsync(DateTime start, DateTime end, string method, int year);
     }
 }

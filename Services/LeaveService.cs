@@ -285,12 +285,34 @@ namespace HRMS.Services
         }
 
         /// <summary> Processes anniversary-based leave carry-forward for employees and resets non-carry-forward leave balances. </summary>
+
+        /// <summary>
+        /// Processes anniversary-based leave carry-forward for employees.
+        /// Pending leave requests are automatically rejected and their leave balance is restored
+        /// before creating the new anniversary leave balance.
+        /// </summary>
         public async Task ProcessAnniversaryCarryForward()
         {
             var today = DateTime.UtcNow.Date;
             var usersToProcess = await _context.Users.Where(u => u.Hired_Date.Year < today.Year && u.Hired_Date.Month == today.Month && u.Hired_Date.Day == today.Day).ToListAsync();
             foreach (var user in usersToProcess)
             {
+                var pendingRequests = await _context.LeaveRequests.Where(r => r.User_Id == user.User_Id && r.status == "Pending").ToListAsync();
+                foreach (var request in pendingRequests)
+                {
+                    var balance = await _context.LeaveBalances.FirstOrDefaultAsync(b => b.User_Id == request.User_Id && b.Leave_Type_Id == request.Leave_Type_Id && b.Year == today.Year);
+                    if (balance != null)
+                    {
+                        balance.Used_Days -= request.total_days;
+                        balance.Remaining_Days += request.total_days;
+                        balance.updated_at = DateTime.UtcNow;
+                        _context.LeaveBalances.Update(balance);
+                    }
+                    request.status = "Rejected";
+                    request.updated_at = DateTime.UtcNow;
+                    _context.LeaveRequests.Update(request);
+                }
+                await _context.SaveChangesAsync();
                 var allBalances = await _context.LeaveBalances.Include(b => b.LeaveType).Where(b => b.User_Id == user.User_Id && b.Year == today.Year).ToListAsync();
                 foreach (var balance in allBalances)
                 {
@@ -302,7 +324,17 @@ namespace HRMS.Services
                         if (policy != null && existingNewBalance == null)
                         {
                             int carryForwardDays = Math.Min(balance.Remaining_Days, policy.Max_Carry_Day ?? 0);
-                            var newBalance = new LeaveBalance { User_Id = user.User_Id, Leave_Type_Id = balance.Leave_Type_Id, Year = today.Year + 1, Allocated_Days = policy.Total_Days, Used_Days = 0, Remaining_Days = policy.Total_Days + carryForwardDays, Carried_Forward_Days = carryForwardDays, Created_At = DateTime.UtcNow };
+                            var newBalance = new LeaveBalance
+                            {
+                                User_Id = user.User_Id,
+                                Leave_Type_Id = balance.Leave_Type_Id,
+                                Year = today.Year + 1,
+                                Allocated_Days = policy.Total_Days,
+                                Used_Days = 0,
+                                Remaining_Days = policy.Total_Days + carryForwardDays,
+                                Carried_Forward_Days = carryForwardDays,
+                                Created_At = DateTime.UtcNow
+                            };
                             _context.LeaveBalances.Add(newBalance);
                         }
                     }
@@ -312,7 +344,16 @@ namespace HRMS.Services
                         if (nextYearBalance == null)
                         {
                             var policy = await _context.LeavePolicies.FirstOrDefaultAsync(p => p.Leave_Type_Id == balance.Leave_Type_Id);
-                            var newBalance = new LeaveBalance { User_Id = user.User_Id, Leave_Type_Id = balance.Leave_Type_Id, Year = today.Year + 1, Allocated_Days = policy?.Total_Days ?? 0, Used_Days = 0, Remaining_Days = policy?.Total_Days ?? 0, Created_At = DateTime.UtcNow };
+                            var newBalance = new LeaveBalance
+                            {
+                                User_Id = user.User_Id,
+                                Leave_Type_Id = balance.Leave_Type_Id,
+                                Year = today.Year + 1,
+                                Allocated_Days = policy?.Total_Days ?? 0,
+                                Used_Days = 0,
+                                Remaining_Days = policy?.Total_Days ?? 0,
+                                Created_At = DateTime.UtcNow
+                            };
                             _context.LeaveBalances.Add(newBalance);
                         }
                     }
@@ -329,7 +370,7 @@ namespace HRMS.Services
         {
             var latestYear = await _context.LeaveBalances.Where(b => b.User_Id == userId).OrderByDescending(b => b.Year).Select(b => b.Year).FirstOrDefaultAsync();
             int targetYear = latestYear > 0 ? latestYear : DateTime.UtcNow.Year;
-            return await _context.LeaveBalances.Include(b => b.LeaveType).Where(b => b.User_Id == userId && b.Year == targetYear).Select(b => new LeaveDashboardViewModel { LeaveName = b.LeaveType.Leave_Name, RemainingDays = b.Remaining_Days, TotalDays = b.Allocated_Days + (b.Carried_Forward_Days ?? 0) }).ToListAsync();
+            return await _context.LeaveBalances.Include(b => b.LeaveType).Where(b => b.User_Id == userId && b.Year == targetYear).OrderBy(b => b.Leave_Type_Id).Select(b => new LeaveDashboardViewModel { LeaveName = b.LeaveType.Leave_Name, RemainingDays = b.Remaining_Days, TotalDays = b.Allocated_Days + (b.Carried_Forward_Days ?? 0) }).ToListAsync();
         }
 
         /// <summary> Retrieves the complete leave history for a specific user. </summary>
@@ -431,6 +472,43 @@ namespace HRMS.Services
                 }
             }
         }
+
+        /// <summary>
+        /// Calculates the total number of leave days between two dates, excluding weekends and public holidays based on the calculation method.
+        /// </summary>
+        /// <param name="start">The start date of the leave request.</param>
+        /// <param name="end">The end date of the leave request.</param>
+        /// <param name="method">The calculation method to use: "Calendar" (includes all days) or "Working" (excludes weekends and public holidays).</param>
+        /// <param name="year">The year used to filter and retrieve the relevant public holidays from the database.</param>
+        /// <returns>A task representing the asynchronous operation, containing the total count of valid leave days as an integer.</returns>
+        public async Task<int> CalculateLeaveDaysAsync(DateTime start, DateTime end, string method, int year)
+        {
+            var holidays = await _context.PublicHolidays
+                .Where(h => h.Start_Date.Year == year)
+                .Select(h => h.Start_Date.Date)
+                .ToListAsync();
+
+            int count = 0;
+            for (var date = start.Date; date <= end.Date; date = date.AddDays(1))
+            {
+                bool isWeekend = (date.DayOfWeek == DayOfWeek.Saturday || date.DayOfWeek == DayOfWeek.Sunday);
+                bool isHoliday = holidays.Contains(date);
+
+                if (method == "Calendar")
+                {
+                    count++;
+                }
+                else
+                {
+                    if (!isWeekend && !isHoliday)
+                    {
+                        count++;
+                    }
+                }
+            }
+            return count;
+        }
+
     }
 }
 
