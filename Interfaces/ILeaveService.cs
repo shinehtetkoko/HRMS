@@ -5,8 +5,8 @@ namespace HRMS.Interfaces
 {
     public interface ILeaveService
     {
-        Task<(IEnumerable<LeaveRequestViewModel> Items, int TotalRecords, int TotalPages)> GetFilteredLeavesAsync(string mode, int? month, int? year, int page, int pageSize);
-        bool UpdateStatus(DecisionViewModel model);
+        Task<(IEnumerable<LeaveRequestViewModel> Items, int TotalRecords, int TotalPages)> GetFilteredLeavesAsync(string mode, int? month, int? year, int page, int pageSize, int currentUserId, bool isHR, string? employee = null);
+        bool UpdateStatus(DecisionViewModel model, int currentUserId, bool isHR);
         byte[] ExportLeaveHistoryToExcel(List<LeaveRequestViewModel> leaves);
         Task<bool> RejectLeaveRequestAsync(int leaveRequestId, string remark);
 

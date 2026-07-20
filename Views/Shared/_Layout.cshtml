@@ -93,7 +93,7 @@
                         <a asp-controller="DeptHead" asp-action="TeamAttendance" class="list-group-item list-group-item-action py-3 px-4 @(currentController == "DeptHead" && currentAction == "TeamAttendance" ? "sidebar-active" : "sidebar-inactive")">
                             <span class="me-3"><i class="fa-solid fa-user-clock fa-fw"></i></span> Team Attendance
                         </a>
-                        <a asp-controller="DeptHead" asp-action="TeamLeaves" class="list-group-item list-group-item-action text-white py-3 px-4 @(currentController == "DeptHead" && currentAction == "TeamLeaves" ? "sidebar-active" : "sidebar-inactive")">
+                        <a asp-controller="Leave" asp-action="LeaveManagement" class="list-group-item list-group-item-action text-white py-3 px-4 @(currentController == "Leave" && currentAction == "LeaveManagement" ? "sidebar-active" : "sidebar-inactive")">
                             <span class="me-3"><i class="fa-solid fa-calendar-minus fa-fw"></i></span> Team Leaves
                         </a>
                     }
@@ -106,7 +106,7 @@
                         <a asp-controller="Admin" asp-action="CompanyProfile" class="list-group-item list-group-item-action py-3 px-4 @(currentController == "Admin" && currentAction == "CompanyProfile" ? "sidebar-active" : "sidebar-inactive")">
                             <span class="me-3"><i class="fa-solid fa-building fa-fw"></i></span> Company Profile
                         </a>
-                        <a asp-controller="Admin" asp-action="CreateDepartment" class="list-group-item list-group-item-action py-3 px-4 @(currentController == "Admin" && currentAction == "CreateDepartment" ? "sidebar-active" : "sidebar-inactive")">
+                        <a asp-controller="DeptSetup" asp-action="DeptSetup" class="list-group-item list-group-item-action py-3 px-4 @(currentController == "DeptSetup" && currentAction == "DeptSetup" ? "sidebar-active" : "sidebar-inactive")">
                             <span class="me-3"><i class="fa-solid fa-sitemap fa-fw"></i></span> Department Setup
                         </a>
                         <a asp-controller="Admin" asp-action="HRDirectory" class="list-group-item list-group-item-action py-3 px-4 @(currentController == "Admin" && currentAction == "HRDirectory" ? "sidebar-active" : "sidebar-inactive")">
@@ -182,7 +182,6 @@
     <script src="~/js/common/global.js" asp-append-version="true"></script>
     <script src="~/js/modules/admin.js" asp-append-version="true"></script>
     <script src="~/js/modules/employee.js" asp-append-version="true"></script>
-    @* <script src="~/js/modules/leave.js" asp-append-version="true"></script> *@
     <script src="~/js/modules/department.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

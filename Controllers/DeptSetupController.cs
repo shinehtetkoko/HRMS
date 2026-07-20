@@ -1,9 +1,11 @@
 ﻿using HRMS.Data.Entities;
-using HRMS.Interfaces;    
+using HRMS.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 public class DeptSetupController : Controller
 {
     private readonly IDepartmentService _departmentService;
+
     /// <summary>
     ///Initializes DeptSetupController
     /// </summary>
@@ -11,6 +13,7 @@ public class DeptSetupController : Controller
     public DeptSetupController(IDepartmentService departmentService)
     {
         _departmentService = departmentService;
+
     }
 
     /// <summary>
@@ -22,28 +25,36 @@ public class DeptSetupController : Controller
         var depts = await _departmentService.GetAllDepartmentsAsync();
         return View(depts);
     }
-
     /// <summary>
-    /// Adds a new department.
+    /// Creates a new department based on the provided data.
     /// </summary>
-    /// <param name="department">Department entity</param>
-    /// <returns>JSON result</returns>
+    /// <param name="department">The department entity to create.</param>
+    /// <returns>A JSON response indicating success or failure.</returns>
     [HttpPost]
     public async Task<IActionResult> CreateDepartment([FromBody] Department department)
     {
-        if (!ModelState.IsValid)
+        if (string.IsNullOrWhiteSpace(department.DepartmentName))
         {
-            return BadRequest(new { success = false, message = "Invalid data" });
+            return Json(new { success = false, message = "Please enter a department name." });
         }
-
+        if (department.DepartmentName.Length > 50)
+        {
+            return Json(new { success = false, message = "Department name cannot exceed 50 characters." });
+        }
         try
         {
+            bool exists = await _departmentService.IsDepartmentNameExistsAsync(department.DepartmentName);
+            if (exists)
+            {
+                return Json(new { success = false, message = "Department Name already exists." });
+            }
             await _departmentService.AddDepartmentAsync(department);
-            return Json(new { success = true });
+
+            return Json(new { success = true, message = "Data saved successfully." });
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new { success = false, message = ex.Message });
+            return StatusCode(500, new { success = false, message = "Error saving data: " + ex.Message });
         }
     }
     /// <summary>
@@ -60,44 +71,59 @@ public class DeptSetupController : Controller
         }
         return View(dept);
     }
-
     /// <summary>
-    /// Saves updated department changes
+    /// Updates an existing department's information.
     /// </summary>
-    /// /// <param name="department">Updated department entity</param>
-    /// <returns>Redirects to the DeptSetup page on success, or returns the view with errors.</returns>
+    /// <param name="department">The updated department entity.</param>
+    /// <returns>A JSON response with the update status and the timestamp.</returns>
     [HttpPost]
-    public async Task<IActionResult> Edit(Department department)
-    {  
-        if (!ModelState.IsValid)
+    public async Task<IActionResult> Edit([FromBody] Department department)
+    {
+        if (department.DepartmentName.Length > 50)
         {
-            return View(department);
+            return Json(new { success = false, message = "Department name cannot exceed 50 characters." });
         }
-
         try
         {
             await _departmentService.UpdateDepartmentAsync(department);
-            return RedirectToAction(nameof(DeptSetup));
+            return Json(new { success = true, message = "Updated successfully.", updatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd") });
         }
-        catch (KeyNotFoundException)
-        { 
-            return NotFound();
+        catch (InvalidOperationException ex)
+        {
+            if (ex.Message == "AlreadyExists")
+            {
+                return Json(new { success = false, message = "Department Name already exists." });
+            }
+            return Json(new { success = false, message = ex.Message });
         }
         catch (Exception ex)
         {
-            ModelState.AddModelError("", "Unable to save changes. " + ex.Message);
-            return View(department);
+            return Json(new { success = false, message = "Error: " + ex.Message });
         }
     }
-
     /// <summary>
-    /// Deletes a department
+    /// Deletes a department by its unique identifier.
     /// </summary>
-    /// <param name="id">Department ID</param>
-    /// <returns>Redirects to the DeptSetup page after deletion.</returns>
+    /// <param name="id">The ID of the department to be deleted.</param>
+    /// <returns>
+    /// A JSON result containing a success status and a descriptive message. 
+    /// If the department is linked to users, returns a specific warning message.
+    /// </returns>
+    [HttpPost]
     public async Task<IActionResult> Delete(int id)
     {
-        await _departmentService.DeleteDepartmentAsync(id);
-        return RedirectToAction(nameof(DeptSetup));
+        try
+        {
+            await _departmentService.DeleteDepartmentAsync(id);
+            return Json(new { success = true, message = "Deleted successfully." });
+        }
+        catch (DbUpdateException)
+        {
+            return Json(new { success = false, message = "Cannot delete: This department is currently assigned to one or more users." });
+        }
+        catch (Exception ex)
+        {
+            return Json(new { success = false, message = "Error: " + ex.Message });
+        }
     }
 }

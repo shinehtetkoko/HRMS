@@ -13,24 +13,16 @@ namespace HRMS.Services
         }
 
         /// <summary>
-        /// Retrieves all departments
+        /// Retrieves all departments from the database.
         /// </summary>
-        /// <returns>
-        /// A task that represents the asynchronous operation. 
-        /// The task result contains an <see cref="IEnumerable{Department}"/> 
-        /// representing all departments in the database.
-        /// </returns>
         public async Task<IEnumerable<Department>> GetAllDepartmentsAsync()
         {
             return await _context.Departments.ToListAsync();
         }
 
         /// <summary>
-        /// Adds a new department
+        /// Adds a new department with a creation timestamp.
         /// </summary>
-        /// <param name="department">Department entity</param>
-        /// <exception cref="ArgumentNullException">Thrown when the provided <paramref name="department"/> is null.</exception>
-        /// <returns>A task that represents the asynchronous save operation.</returns>
         public async Task AddDepartmentAsync(Department department)
         {
             if (department == null)
@@ -43,10 +35,16 @@ namespace HRMS.Services
         }
 
         /// <summary>
-        /// Retrieves a department by ID
+        /// Checks if a department name already exists.
         /// </summary>
-        /// <param name="id">Department ID</param>
-        /// <returns>The found <see cref="Department"/>, or an empty instance if not found.</returns>
+        public async Task<bool> IsDepartmentNameExistsAsync(string name)
+        {
+            return await _context.Departments.AnyAsync(d => d.DepartmentName.ToLower() == name.ToLower());
+        }
+
+        /// <summary>
+        /// Retrieves a department by ID.
+        /// </summary>
         public async Task<Department> GetDepartmentByIdAsync(int id)
         {
             var dept = await _context.Departments.FindAsync(id);
@@ -54,11 +52,10 @@ namespace HRMS.Services
         }
 
         /// <summary>
-        /// Updates an existing department
+        /// Updates department details and enforces name uniqueness.
         /// </summary>
-        /// <param name="department">Updated department entity</param>
-        /// <exception cref="KeyNotFoundException">Thrown when no department is found with the provided ID.</exception>
-        /// <returns>A task that represents the asynchronous update operation.</returns>
+        /// <exception cref="KeyNotFoundException">Thrown if ID is invalid.</exception>
+        /// <exception cref="InvalidOperationException">Thrown if name conflict occurs.</exception>
         public async Task UpdateDepartmentAsync(Department department)
         {
             var existingDept = await _context.Departments.FindAsync(department.DepartmentId);
@@ -66,10 +63,20 @@ namespace HRMS.Services
             {
                 throw new KeyNotFoundException($"Department with ID {department.DepartmentId} not found.");
             }
+            if (existingDept.DepartmentName.ToLower() != department.DepartmentName.ToLower())
+            {
+                bool exists = await _context.Departments.AnyAsync(d => d.DepartmentName == department.DepartmentName);
+                if (exists)
+                {
+                    throw new InvalidOperationException("AlreadyExists");
+                }
+            }
+
             existingDept.DepartmentName = department.DepartmentName;
             existingDept.updated_at = DateTime.UtcNow;
             await _context.SaveChangesAsync();
         }
+
 
         /// <summary>
         /// Deletes a department
