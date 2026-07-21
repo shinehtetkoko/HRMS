@@ -32,25 +32,49 @@ namespace HRMS.Services
         /// <returns>A task that represents the asynchronous save operation.</returns>
         public async Task AddLogAsync(int performedById, object entity, string module, string action)
         {
-            int? resolvedTargetUserId = entity switch
+            try
             {
-                User user => user.User_Id,
-                LeaveRequest request => request.User_Id,
-                _ => null
-            };
-            var log = new AuditLog
-            {
-                Performed_Account_Id = performedById,
-                Target_User_Id = resolvedTargetUserId,
-                Module_Name = module,
-                Action_Type = action,
-                Created_At = DateTime.UtcNow
-            };
+                var accountExists = await _context.UserAccounts.AnyAsync(a => a.Account_Id == performedById);
+                if (!accountExists)
+                {
+                    System.Diagnostics.Debug.WriteLine($"Error: Account ID {performedById} does not exist.");
+                    return;
+                }
+                int? resolvedTargetUserId = null;
+                if (entity is User user)
+                {
+                    resolvedTargetUserId = user.User_Id > 0 ? user.User_Id : (int?)null;
+                }
+                else if (entity is UserAccount account)
+                {
+                    resolvedTargetUserId = account.User_Id;
+                }
+                else if (entity is Company company)
+                {
+                    resolvedTargetUserId = null;
+                }
+                else if (entity is LeaveRequest request)
+                {
+                    resolvedTargetUserId = request.User_Id;
+                }
+                else if (entity is PublicHoliday holiday)
+                {
+                    resolvedTargetUserId = null;
+                }
+                var log = new AuditLog { Performed_Account_Id = performedById, Target_User_Id = resolvedTargetUserId, Module_Name = module, Action_Type = action, Created_At = DateTime.UtcNow };
 
-            _context.AuditLogs.Add(log);
-            await _context.SaveChangesAsync();
+                _context.AuditLogs.Add(log);
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException dbEx)
+            {
+                System.Diagnostics.Debug.WriteLine("Database Error: " + dbEx.InnerException?.Message);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("General Error: " + ex.Message);
+            }
         }
-
         /// <summary>
         /// Retrieves a list of audit logs filtered by role, day, and month.
         /// </summary>
@@ -74,7 +98,19 @@ namespace HRMS.Services
             {
                 query = query.Where(a => a.Created_At.Month == month.Value);
             }
-            return await query.OrderByDescending(a => a.Created_At).ToListAsync();
+            var logs = await query.OrderByDescending(a => a.Created_At).ToListAsync();
+            foreach (var log in logs)
+            {
+                if (log.Target_User_Id.HasValue)
+                {
+                    var account = await _context.UserAccounts.Include(a => a.Role).FirstOrDefaultAsync(a => a.User_Id == log.Target_User_Id);
+                    if (account != null)
+                    {
+                        log.TargetUser.User_Dummy1 = account.Role.Role_Name;
+                    }
+                }
+            }
+            return logs;
         }
     }
 }

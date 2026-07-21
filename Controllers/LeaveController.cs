@@ -561,11 +561,14 @@ namespace HRMS.Controllers
 
             if (model.Status.Equals("Rejected", StringComparison.OrdinalIgnoreCase))
             {
-                result = await _leaveService.RejectLeaveRequestAsync(model.LeaveRequestId, model.Remark);
+                result = await _leaveService.RejectLeaveRequestAsync(
+            model.LeaveRequestId,
+            model.Remark,
+            currentUserId);
             }
             else
             {
-                result = _leaveService.UpdateStatus(model, currentUserId, isHR);
+                result = await _leaveService.UpdateStatus(model, currentUserId, isHR);
             }
 
             return Json(new { success = result });

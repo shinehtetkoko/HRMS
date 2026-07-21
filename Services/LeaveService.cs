@@ -13,8 +13,12 @@ namespace HRMS.Services
     public class LeaveService : ILeaveService
     {
         private readonly AppDbContext _context;
-        public LeaveService(AppDbContext context) => _context = context;
-
+        private readonly IAuditLogService _auditLogService;
+        public LeaveService(AppDbContext context, IAuditLogService auditLogService)
+        {
+            _context = context;
+            _auditLogService = auditLogService;
+        }
 
         /// <summary>
         /// Retrieves a filtered and paginated list of leave requests.
@@ -81,7 +85,7 @@ namespace HRMS.Services
         /// <param name="leaveRequestId">The ID of the leave request.</param>
         /// <param name="remark">The reason for rejection.</param>
         /// <returns>True if the process succeeded; otherwise, false.</returns>
-        public async Task<bool> RejectLeaveRequestAsync(int leaveRequestId, string remark)
+        public async Task<bool> RejectLeaveRequestAsync(int leaveRequestId, string remark, int performedById)
         {
             using (var transaction = await _context.Database.BeginTransactionAsync())
             {
@@ -114,6 +118,8 @@ namespace HRMS.Services
                     await _context.SaveChangesAsync();
                     await transaction.CommitAsync();
 
+                    await _auditLogService.AddLogAsync(performedById, request, "Leave Management", "Rejected");
+
                     return true;
                 }
                 catch
@@ -123,7 +129,6 @@ namespace HRMS.Services
                 }
             }
         }
-
         /// <summary>
         /// Updates the status of a leave request based on user authorization.
         /// </summary>
@@ -131,7 +136,8 @@ namespace HRMS.Services
         /// <param name="currentUserId">The ID of the user processing the request.</param>
         /// <param name="isHR">Determines if the user has HR access rights.</param>
         /// <returns>True if the status was successfully updated; otherwise, false.</returns>
-        public bool UpdateStatus(DecisionViewModel model, int currentUserId, bool isHR)
+
+        public async Task<bool> UpdateStatus(DecisionViewModel model, int currentUserId, bool isHR)
         {
             var leave = _context.LeaveRequests
                 .Include(l => l.User)
@@ -148,18 +154,32 @@ namespace HRMS.Services
 
             if (isHR)
             {
-                if (!isRequesterDeptHead) return false;
+                if (!isRequesterDeptHead)
+                    return false;
             }
             else
             {
                 if (leave.User.Department.DeptHeadUserId != currentUserId || isRequesterDeptHead)
                     return false;
             }
+
             leave.status = model.Status;
             leave.remark = model.Remark;
             leave.approved_at = DateTime.UtcNow;
 
-            _context.SaveChanges();
+            await _context.SaveChangesAsync();
+            var performerAccount = await _context.UserAccounts
+                .FirstOrDefaultAsync(a => a.User_Id == currentUserId);
+
+            int performerAccountId = performerAccount != null ? performerAccount.Account_Id : currentUserId;
+
+            await _auditLogService.AddLogAsync(
+                performerAccountId,
+                leave,
+                "Leave Management",
+                $"{model.Status}"
+            );
+
             return true;
         }
 
