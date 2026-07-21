@@ -9,12 +9,15 @@ namespace HRMS.Interfaces
     public interface ICompanyService
     {
         Task<CompanyProfileViewModel?> GetCompanyProfileAsync();
-        Task<(bool Success, string Message)> UpdateCompanyProfileAsync(CompanyProfileViewModel model, int adminId);
 
-        Task<string> ConfigurePublicHolidaysAsync(HolidayViewModel model, int userId);
-        Task<PublicHoliday?> GetHolidayByIdAsync(int id);
+        Task<(bool Success, string Message)> UpdateCompanyProfileAsync(CompanyProfileViewModel model);
+
+        Task<String> ConfigurePublicHolidaysAsync(HolidayViewModel model, int userId);
+        
         Task<string> UpdatePublicHolidaysAsync(HolidayViewModel model, int userId);
-        Task<bool> DeletePublicHolidayAsync(int holidayId, int userId);
+
+        Task<bool> DeletePublicHolidayAsync(int holidayId);
+
         Task<List<PublicHoliday>> GetAllPublicHolidaysAsync();
     }
 }

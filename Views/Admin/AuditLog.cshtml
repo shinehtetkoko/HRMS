@@ -14,22 +14,31 @@
 <div class="p-4 w-100">
     <div class="d-flex align-items-center justify-content-between mb-4">
         <h1 class="fs-4 fw-bold m-0">Audit Logs</h1>
+
+        
     </div>
     <form method="get" action="@Url.Action("AuditLog", "Admin")">
         <div class="bg-white p-4 rounded-3 border shadow-sm mb-4">
             <div class="d-flex flex-wrap align-items-end justify-content-start w-100 gap-3">
+
+            
                 <div class="col-6 col-sm-4 col-md-2 w-150">
                     <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 filter-text">Role</label>
                     <select name="roleId" class="form-select form-select-sm bg-light text-dark shadow-none py-2 fs-13">
+                        <option value="">All Roles</option>
                         @if (ViewBag.Roles != null)
                         {
-                            foreach (var role in (IEnumerable<HRMS.Data.Entities.Role>)ViewBag.Roles)
+                            var roles = ViewBag.Roles as List<HRMS.Data.Entities.Role>;
+                            if (roles != null)
                             {
-                                bool isSelected = (ViewBag.SelectedRoleId != null && ViewBag.SelectedRoleId == role.Role_Id);
+                                foreach (var role in roles)
+                                {
+                                    bool isSelected = (ViewBag.SelectedRoleId == role.Role_Id);
 
-                                <option value="@role.Role_Id" selected="@(isSelected ? "selected" : null)">
-                                    @role.Role_Name
-                                </option>
+                                    <option value="@role.Role_Id" selected="@(isSelected ? "selected" : null)">
+                                        @role.Role_Name
+                                    </option>
+                                }
                             }
                         }
                     </select>
@@ -38,6 +47,7 @@
                 <div class="col-6 col-sm-4 col-md-2 w-150">
                     <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 filter-text">Day</label>
                     <select name="day" class="form-select form-select-sm bg-light text-dark shadow-none py-2 fs-13">
+                        <option value="">All Days</option>
                         @for (int i = 1; i <= 31; i++)
                         {
                             <option value="@i" selected="@(ViewBag.SelectedDay == i)">@i</option>
@@ -48,6 +58,7 @@
                 <div class="col-6 col-sm-4 col-md-2 w-150">
                     <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 filter-text">Month</label>
                     <select name="month" class="form-select form-select-sm bg-light text-dark shadow-none py-2 fs-13">
+                        <option value="">All Months</option>
                         @{
                             string[] months = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" };
                             for (int i = 0; i < 12; i++)
@@ -57,6 +68,7 @@
                         }
                     </select>
                 </div>
+                <!-- Action Buttons (Filter & Reset) -->
                 <div class="col-auto d-flex gap-2">
                     <button type="submit" class="btn btn-primary px-4 py-2 text-sm fw-medium shadow-sm filter-btn">
                         Filter
@@ -65,6 +77,9 @@
                         Reset
                     </button>
                 </div>
+
+            
+
             </div>
         </div>
     </form>
@@ -93,20 +108,7 @@
                                         (@item.PerformedByAccount?.Role?.Role_Name)
                                     </span>
                                 </td>
-                                <td class="px-4 py-3">
-                                    @if (item.TargetUser != null)
-                                    {
-                                        <span class="fw-bold">@item.TargetUser.User_Name</span>
-                                        @if (!string.IsNullOrEmpty(item.TargetUser.User_Dummy1))
-                                        {
-                                            <span class="badge bg-light text-dark ms-1"> (@item.TargetUser.User_Dummy1)</span>
-                                        }
-                                    }
-                                    else
-                                    {
-                                        <span>-</span>
-                                    }
-                                </td>
+                                <td class="px-4 py-3">@(item.TargetUser?.User_Name ?? "-")</td>
                                 <td class="px-4 py-3">@item.Module_Name</td>
                                 <td class="px-4 py-3">@item.Action_Type</td>
                             </tr>
@@ -121,5 +123,9 @@
                 </tbody>
             </table>
         </div>
+
+        
     </div>
+
+
 </div>

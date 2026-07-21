@@ -21,15 +21,19 @@ namespace HRMS.Controllers
         }
 
         #region HolidaySetup
-
+        /// <summary>
+        /// Create holiday from the setup popup.
+        /// </summary>
+        /// <param name="mdel">The view model containing the holiday model to be saved.</param>
+        /// <returns>Redirects to Holiday Setup dashboard with msg.</returns>
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> CreateHoliday(HolidayViewModel model)
         {
             if (!ModelState.IsValid) return RedirectToAction(nameof(HolidaySetup));
 
-            var accountIdClaim = User.FindFirst("AccountId")?.Value;
-            int userId = int.TryParse(accountIdClaim, out int id) ? id : 0;
+            var userIdString = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            var userId = int.TryParse(userIdString, out int id) ? id : 0;
 
             if (userId == 0)
             {
@@ -66,6 +70,11 @@ namespace HRMS.Controllers
             return View(nameof(HolidaySetup), model);
         }
 
+        /// <summary>
+        /// Retrieves details for a specific public holiday.
+        /// </summary>
+        /// <param name="id">The unique identifier of the public holiday targeted for modification.</param>
+        /// <returns>A view displaying the filled holiday data profile structure, or a redirect action if the holiday asset record is missing.</returns>
         [HttpGet]
         public async Task<IActionResult> EditHoliday(int id)
         {
@@ -73,7 +82,6 @@ namespace HRMS.Controllers
             var holidayToEdit = holidays.FirstOrDefault(h => h.Holiday_Id == id);
 
             if (holidayToEdit == null) return RedirectToAction(nameof(HolidaySetup));
-
             var model = new HolidayViewModel
             {
                 Holiday_Id = holidayToEdit.Holiday_Id,
@@ -88,14 +96,16 @@ namespace HRMS.Controllers
             return View("HolidaySetup", model);
         }
 
+        /// <summary>
+        /// Handles requests to safely remove a holiday record asset permanently from system state and tracks contextual workflow result messages.
+        /// </summary>
+        /// <param name="id">The unique identifier of the target public holiday marked for deletion.</param>
+        /// <returns>Redirects back to the holiday setup dashboard.</returns>
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteHoliday(int id)
         {
-            var accountIdClaim = User.FindFirst("AccountId")?.Value;
-            int userId = int.TryParse(accountIdClaim, out var uId) ? uId : 0;
-
-            var result = await _companyService.DeletePublicHolidayAsync(id, userId);
+            var result = await _companyService.DeletePublicHolidayAsync(id);
             TempData[result ? "SuccessMessage" : "ErrorMessage"] = result
                 ? "Holiday deleted successfully!"
                 : "Failed to delete holiday.";
@@ -103,6 +113,10 @@ namespace HRMS.Controllers
             return RedirectToAction(nameof(HolidaySetup));
         }
 
+        /// <summary>
+        /// Fetch all holidays and display the Holiday Setup dashboard.
+        /// </summary>
+        /// <returns>The view for the Holiday Setup dashboard.</returns>
         [HttpGet]
         [Route("HolidaySetup")]
         [Route("Holiday/HolidaySetup")]
@@ -110,14 +124,14 @@ namespace HRMS.Controllers
         {
             var holidays = await _companyService.GetAllPublicHolidaysAsync();
 
-            var model = new HolidayViewModel
+            var model= new HolidayViewModel
             {
                 Holidays = holidays
             };
             return View(model);
         }
-
         #endregion
+
 
     }
 }

@@ -78,9 +78,9 @@ namespace HRMS.Controllers
             {
                 return BadRequest(ModelState);
             }
-            var adminAccountId = User.FindFirst("AccountId")?.Value;
-            int currentAccountId = int.Parse(adminAccountId ?? "1");
-            var result = await _companyService.UpdateCompanyProfileAsync(model, currentAccountId);
+
+            var result = await _companyService.UpdateCompanyProfileAsync(model);
+
             if (!result.Success)
             {
                 if (result.Message.Contains("not found"))
@@ -316,23 +316,22 @@ namespace HRMS.Controllers
         /// <returns>
         /// Returns the Audit Log view with filtered audit log records.
         /// </returns>
-        [HttpGet]
-        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> AuditLog(int? roleId, int? day, int? month)
         {
-            var roles = await _context.Roles.ToListAsync();
-            ViewBag.Roles = roles;
-            var adminRole = roles.FirstOrDefault(r => r.Role_Name.Equals("Admin", StringComparison.OrdinalIgnoreCase));
-            int adminRoleId = adminRole != null ? adminRole.Role_Id : 1;
             if (!roleId.HasValue && !day.HasValue && !month.HasValue)
             {
-                roleId = adminRoleId;
                 day = DateTime.Now.Day;
                 month = DateTime.Now.Month;
             }
+            ViewBag.Roles = await _context.Roles.ToListAsync();
             ViewBag.SelectedRoleId = roleId;
             ViewBag.SelectedDay = day;
             ViewBag.SelectedMonth = month;
+            var roles = await _context.Roles.ToListAsync();
+            if (roles == null || roles.Count == 0)
+            {
+                System.Diagnostics.Debug.WriteLine("Roles count is zero!");
+            }
             var logs = await _auditService.GetFilteredLogsAsync(roleId, day, month);
             return View("AuditLog", logs ?? new List<HRMS.Data.Entities.AuditLog>());
         }

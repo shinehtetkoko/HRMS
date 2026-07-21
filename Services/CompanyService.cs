@@ -13,12 +13,10 @@ namespace HRMS.Services
     public class CompanyService : ICompanyService
     {
         private readonly AppDbContext _context;
-        private readonly IAuditLogService _auditLogService;
 
-        public CompanyService(AppDbContext context, IAuditLogService auditLogService)
+        public CompanyService(AppDbContext context)
         {
             _context = context;
-            _auditLogService = auditLogService;
         }
 
         #region Company Profile Operations
@@ -49,7 +47,7 @@ namespace HRMS.Services
         /// </summary>
         /// <param name="model">The data payload containing the modified company profile details.</param>
         /// <returns>A tuple indicating success status and a feedback message.</returns>
-        public async Task<(bool Success, string Message)> UpdateCompanyProfileAsync(CompanyProfileViewModel model, int adminId)
+        public async Task<(bool Success, string Message)> UpdateCompanyProfileAsync(CompanyProfileViewModel model)
         {
             try
             {
@@ -69,24 +67,28 @@ namespace HRMS.Services
 
                 _context.Companies.Update(existingCompany);
                 await _context.SaveChangesAsync();
-                await _auditLogService.AddLogAsync(adminId, existingCompany, "Company Profile", "Updated");
+
                 return (true, "Company profile updated successfully!");
             }
             catch (Exception ex)
-            {
+            {      
                 return (false, "Internal server error occurred while updating profile.");
             }
         }
         #endregion
 
-
         #region HolidaySetup
-
-        public async Task<string> ConfigurePublicHolidaysAsync(HolidayViewModel model, int userId)
+        /// <summary>
+        /// Save new holiday, check for duplicates, and handle recurring holidays.
+        /// </summary>
+        /// <param name="model">The view model containing holiday configuration details.</param>
+        /// <param name="userId">The user ID who create the holiday record.</param>
+        /// <returns>True if the holiday was saved successfully.</returns>
+        public async Task<String> ConfigurePublicHolidaysAsync(HolidayViewModel model, int userId)
         {
             if (string.IsNullOrWhiteSpace(model.Holiday_Name) || !Regex.IsMatch(model.Holiday_Name, @"^[a-zA-Z\s]+$"))
             {
-                return "Holiday name cannot contain numbers or special characters.";
+                return "Holiday name cannot contain numbers or special characters."; // Return false if name contains numbers or special characters
             }
 
             var newStart = model.Start_Date;
@@ -95,7 +97,6 @@ namespace HRMS.Services
             var isInvalid = await _context.PublicHolidays.AnyAsync(h =>
                 h.Holiday_Name == model.Holiday_Name ||
                 (newStart <= h.End_Date && newEnd >= h.Start_Date));
-
             if (isInvalid) return "This holiday name or date range is already registered.";
 
             var holiday = new PublicHoliday
@@ -117,7 +118,7 @@ namespace HRMS.Services
                 {
                     Holiday_Name = holiday.Holiday_Name + " (Recurring)",
                     Holiday_Type = holiday.Holiday_Type,
-                    Start_Date = holiday.Start_Date.AddYears(1),
+                    Start_Date = holiday.Start_Date.AddYears(1), 
                     End_Date = holiday.End_Date.AddYears(1),
                     Is_Recurring = true,
                     Created_At = DateTime.UtcNow,
@@ -125,14 +126,9 @@ namespace HRMS.Services
                 };
                 _context.PublicHolidays.Add(nextYearHoliday);
             }
-
             try
             {
                 await _context.SaveChangesAsync();
-
-                // Audit Log for Create Holiday
-                await _auditLogService.AddLogAsync(userId, holiday, "Holiday Setup", "Created New Holiday");
-
                 return string.Empty;
             }
             catch (Exception)
@@ -143,6 +139,12 @@ namespace HRMS.Services
 
         public async Task<PublicHoliday?> GetHolidayByIdAsync(int id) => await _context.PublicHolidays.FindAsync(id);
 
+        /// <summary>
+        /// Updates an existing public holiday's details in the database after checking for modifications.
+        /// </summary>
+        /// <param name="model">The view model containing the updated holiday properties.</param>
+        /// <param name="userId">The unique identifier of the user performing the update operation.</param>
+        /// <returns>An error message, "NoChanges" if no fields were updated, or an empty string upon successful save.</returns>
         public async Task<string> UpdatePublicHolidaysAsync(HolidayViewModel model, int userId)
         {
             var holiday = await _context.PublicHolidays.FindAsync(model.Holiday_Id);
@@ -162,46 +164,35 @@ namespace HRMS.Services
             holiday.End_Date = model.End_Date;
             holiday.Is_Recurring = model.Is_Recurring;
 
-            try
-            {
-                await _context.SaveChangesAsync();
-
-                // Audit Log for Update Holiday
-                await _auditLogService.AddLogAsync(userId, holiday, "Holiday Setup", "Updated Holiday Details");
-
-                return string.Empty;
-            }
-            catch (Exception)
-            {
-                return "Database update failed.";
-            }
+            await _context.SaveChangesAsync();
+            return string.Empty;
         }
 
-        public async Task<bool> DeletePublicHolidayAsync(int holidayId, int userId)
+        /// <summary>
+        /// Permanently removes a designated public holiday record from the database context by its identifier.
+        /// </summary>
+        /// <param name="holidayId">The unique identifier of the public holiday to be deleted.</param>
+        /// <returns>True if the entity record was successfully found and removed from the database; otherwise, false.</returns>
+        public async Task<bool> DeletePublicHolidayAsync(int holidayId)
         {
             var holiday = await _context.PublicHolidays.FindAsync(holidayId);
             if (holiday == null) return false;
 
             _context.PublicHolidays.Remove(holiday);
-
-            var success = await _context.SaveChangesAsync() > 0;
-            if (success)
-            {
-                // Audit Log for Delete Holiday
-                await _auditLogService.AddLogAsync(userId, holiday, "Holiday Setup", "Deleted Public Holiday");
-            }
-
-            return success;
+            return await _context.SaveChangesAsync() > 0;
         }
 
+        /// <summary>
+        /// Display lists of holidays.
+        /// </summary>
+        /// <returns>A list of holiay entities.</returns>
         public async Task<List<PublicHoliday>> GetAllPublicHolidaysAsync()
         {
             return await _context.PublicHolidays
-                .Include(t => t.Creator)
-                .OrderBy(h => h.Start_Date)
-                .ToListAsync();
+            .Include(t => t.Creator)
+            .OrderBy(h => h.Start_Date)
+            .ToListAsync();
         }
-
         #endregion
     }
 }
