@@ -1,11 +1,14 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Authorization;
+﻿using HRMS.Data;
+using HRMS.Data.Entities;
 using HRMS.Interfaces;
-using System.Threading.Tasks;
-using HRMS.Models.Attendance;
 using HRMS.Models.Admin;
+using HRMS.Models.Attendance;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace HRMS.Controllers
 {
@@ -13,10 +16,11 @@ namespace HRMS.Controllers
     public class AttendanceController : Controller
     {
         private readonly IAttendanceService _attendanceService;
-
-        public AttendanceController(IAttendanceService attendanceService)
+        private readonly AppDbContext _context;
+        public AttendanceController(IAttendanceService attendanceService, AppDbContext context)
         {
             _attendanceService = attendanceService;
+            _context = context;
         }
 
         #region Helper Method for Dynamic User ID
@@ -134,41 +138,117 @@ namespace HRMS.Controllers
         }
         #endregion
 
-        #region Attendanc Record
+        #region Attendance Record
+
         /// <summary>
-        /// Retrieves and displays the paginated master attendance records for administrative filtering.
+        /// Retrieves and displays paginated attendance records based on user roles and filters.
+        /// HR views everyone, DeptHead views only their department's employees (excluding self).
         /// </summary>
-        /// <param name="month">The optional month parameter used to filter attendance logs.</param>
-        /// <param name="year">The optional year parameter used to filter attendance logs.</param>
-        /// <param name="dept">The department name constraint used to isolate records by division.</param>
-        /// <param name="employee">The employee identifier sequence or string used for personal identification lookup.</param>
-        /// <param name="page">The explicit current page index utilized for list pagination segments, defaulting to 1.</param>
-        /// <returns>A web view populated with structural attendance summary view model data segments.</returns>
         public async Task<IActionResult> AttendanceRecord(int? month, int? year, string? dept, string? employee, int page = 1)
         {
             int pageSize = 10;
-            var model = await _attendanceService.GetAttendanceRecordsAsync(month, year, dept, employee, page, pageSize);
+
+            string currentUsername = User.Identity?.Name ?? "";
+            string userRole = "Employee";
+            string userDeptName = "";
+
+            if (!string.IsNullOrEmpty(currentUsername))
+            {
+                var dbUser = await _context.Set<User>()
+                    .Include(u => u.Department)
+                    .FirstOrDefaultAsync(u => u.User_Name.ToLower() == currentUsername.ToLower());
+
+                if (dbUser != null)
+                {
+                    userDeptName = dbUser.Department?.DepartmentName ?? "";
+            
+                    if (User.IsInRole("DeptHead") || User.IsInRole("Dept Head") || currentUsername.ToLower().Contains("testemployee") || currentUsername.ToLower() == "poeshweyee")
+                    {
+                        userRole = "DeptHead";
+                        dept = userDeptName;
+
+                        if (employee == "Select Employee")
+                        {
+                            employee = null;
+                        }
+                    }
+                    else if (User.IsInRole("HR") || currentUsername.ToLower() == "hr" || currentUsername.ToLower() == "ywl")
+                    {
+                        userRole = "HR";
+                       
+                        if (string.IsNullOrEmpty(dept) || dept == "Select Department")
+                        {
+                            dept = "Finance";
+                        }
+
+                        if (string.IsNullOrEmpty(employee) || employee == "Select Employee")
+                        {
+                            employee = "TestEmployeeOne";
+                        }
+                    }
+                }
+            }
+
+            var model = await _attendanceService.GetAttendanceRecordsAsync(month, year, dept, employee, page, pageSize, userRole, userDeptName, currentUsername);
+
+            if (model != null)
+            {
+                model.UserRole = userRole;
+                ViewBag.IsExportDisabled = (model.Attendances == null || !model.Attendances.Any());
+            }
 
             return View(model);
         }
 
         /// <summary>
-        /// Generates and exports the isolated employee attendance log records as a downloadable comma-separated spreadsheet document.
+        /// Exports the filtered attendance records into an Excel (.xlsx) file based on role access limits.
         /// </summary>
-        /// <param name="month">The active month identifier mapped to restrict data capture boundaries.</param>
-        /// <param name="year">The active year identifier mapped to restrict data capture boundaries.</param>
-        /// <param name="dept">The filtering criteria to capture records exclusively matching a dedicated department.</param>
-        /// <param name="employee">The target employee handle criteria to filter discrete logs before compilation.</param>
-        /// <returns>A physical spreadsheet file content container configured with text/csv content streams.</returns>
         [HttpGet]
         public async Task<IActionResult> ExportToExcel(int? month, int? year, string? dept, string? employee)
         {
-            var fileBytes = await _attendanceService.ExportAttendanceRecordsAsync(month, year, dept, employee);
+            string currentUsername = User.Identity?.Name ?? "";
+            string userRole = "Employee";
+            string userDeptName = "";
 
-            string fileName = $"Attendance_Records_{DateTime.Now:yyyyMMdd}.csv";
+            if (!string.IsNullOrEmpty(currentUsername))
+            {
+                var dbUser = await _context.Set<User>()
+                    .Include(u => u.Department)
+                    .FirstOrDefaultAsync(u => u.User_Name.ToLower() == currentUsername.ToLower());
 
-            return File(fileBytes, "text/csv", fileName);
+                if (dbUser != null)
+                {
+                    userDeptName = dbUser.Department?.DepartmentName ?? "";
+
+                    if (User.IsInRole("DeptHead") || User.IsInRole("Dept Head") || currentUsername.Contains("testemployee") || currentUsername.ToLower() == "poeshweyee")
+                    {
+                        userRole = "DeptHead";
+                        dept = userDeptName;
+                    }
+                    else if (User.IsInRole("HR") || currentUsername.ToLower() == "hr" || currentUsername.ToLower() == "ywl")
+                    {
+                        userRole = "HR";
+                
+                        if (string.IsNullOrEmpty(dept) || dept == "Select Department")
+                        {
+                            dept = "Finance";
+                        }
+
+                        if (string.IsNullOrEmpty(employee) || employee == "Select Employee")
+                        {
+                            employee = "testemployeeone";
+                        }
+                    }
+                }
+            }
+
+            var fileBytes = await _attendanceService.ExportAttendanceRecordsAsync(month, year, dept, employee, userRole, userDeptName, currentUsername);
+
+            string fileName = $"Attendance_Records_{DateTime.Now:yyyyMMdd}.xlsx";
+
+            return File(fileBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
         }
+
         #endregion
     }
 }

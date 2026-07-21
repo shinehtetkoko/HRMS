@@ -42,19 +42,29 @@ document.addEventListener("DOMContentLoaded", function () {
     const $ = id => document.getElementById(id);  
     const filterBtn = document.querySelector(".filter-btn");
     if (filterBtn) {
-        filterBtn.addEventListener("click", function () {
+        filterBtn.addEventListener("click", function (e) {
+            if (!window.location.pathname.includes('/Admin/EmployeeDirectory')) {
+                return;
+            }
+            e.preventDefault();
             const status = $("statusSelect")?.value || "Active";
             const dept = $("deptSelect")?.value || "All";
             window.location.href = `/Admin/EmployeeDirectory?status=${status}&department=${dept}&page=1`;
         });
     }
 
+
+
     const resetBtn = document.querySelector(".reset-btn");
     if (resetBtn) {
-        resetBtn.addEventListener("click", function () {
+        resetBtn.addEventListener("click", function (e) {
+            if (!window.location.pathname.includes('/Admin/EmployeeDirectory')) {
+                return;
+            }
             window.location.href = '/Admin/EmployeeDirectory?status=Active&department=All&page=1';
         });
     }
+
 
     $("exportExcelBtn")?.addEventListener("click", () => {
         const status = $("statusSelect")?.value || "Active";

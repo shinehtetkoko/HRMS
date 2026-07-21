@@ -1,6 +1,8 @@
 ﻿using HRMS.Data;
 using HRMS.Interfaces;
 using HRMS.Models;
+using HRMS.Models.Employee;
+using HRMS.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -34,11 +36,28 @@ namespace HRMS.Controllers
         /// <param name="status">The structural employee lifecycle status criteria used for segmentation, defaulting to "All".</param>
         /// <param name="page">The explicit active page segment index configuration utilized for pagination, defaulting to 1.</param>
         /// <returns>A web view containing the team dashboard data collection constraints.</returns>
+        [Authorize]
         [HttpGet]
-        
         public async Task<IActionResult> MyTeam(string status = "All", int page = 1)
         {
-            var model = await _teamService.GetMyTeamDashboardAsync(status, null, page);
+          
+            var currentUserName = User.Identity?.Name;
+            string userDepartment = null;
+
+            if (!string.IsNullOrEmpty(currentUserName))
+            {
+               
+                var currentUser = await _context.Users
+                    .Include(u => u.Department)
+                    .FirstOrDefaultAsync(u => u.User_Name.Trim().ToLower() == currentUserName.Trim().ToLower());
+
+                if (currentUser != null && currentUser.Department != null)
+                {
+                    userDepartment = currentUser.Department.DepartmentName;
+                }
+            }
+
+            var model = await _teamService.GetMyTeamDashboardAsync(status, currentUserName, page, userDepartment);
             return View(model);
         }
 
@@ -63,7 +82,7 @@ namespace HRMS.Controllers
                 {
                     var account = await _context.UserAccounts.FirstOrDefaultAsync(a => a.User_Id == emp.User_Id);
 
-                    var dto = new UserEditDto
+                    var dto = new HRUpdateViewModel
                     {
                         User_Id = emp.User_Id,
                         User_Name = emp.User_Name,
@@ -85,34 +104,6 @@ namespace HRMS.Controllers
                 }
             }
             return Content("Employee not found");
-        }
-
-        /// <summary>
-        /// Updates the persistence storage states for localized corporate profile parameters inside data tables.
-        /// </summary>
-        /// <param name="model">The data transfer object data bundle containing edited tracking fields.</param>
-        /// <returns>A permanent dashboard view route redirection mapping sequence layout.</returns>
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> UpdateProfile(UserEditDto model)
-        {
-            try
-            {
-                var emp = await _context.Users.FirstOrDefaultAsync(u => u.User_Id == model.User_Id);
-                if (emp != null)
-                {
-                    emp.User_Name = model.User_Name;
-                    emp.User_Ph_No = model.User_Ph_No;
-                    emp.Address = model.Address;
-                    _context.Users.Update(emp);
-                    await _context.SaveChangesAsync();
-                }
-                return RedirectToAction("MyTeam");
-            }
-            catch (Exception)
-            {
-                return RedirectToAction("MyTeam");
-            }
         }
     }
 }

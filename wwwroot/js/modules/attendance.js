@@ -177,12 +177,7 @@ let attendanceCurrentPage = 1;
 const recordsPerPage = 10;
 
 /**
- * Initializes the pagination system and syncs the month dropdown setup 
- * with the current URL parameter or Razor model values on page load.
- * 
- * @requires HTML_Elements: #monthSelect, #infoText, #yearDisplay
- * @calls initPaginationSystem
- * @returns {void}
+ * Initializes pagination and adjusts dropdown state on page load.
  */
 document.addEventListener("DOMContentLoaded", function () {
     initPaginationSystem();
@@ -216,33 +211,24 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 /**
- * Calculates total records and pages from the DOM table rows, updates statistical indicators, 
- * and dynamic builds the DOM structure for prev, next, and individual page items.
- * 
- * @requires HTML_Elements: .custom-table-tbody, #lblTotalPages, #lblCurrentPage, #lblTotalRecords, #btnPrevItem, #dynamicPageButtons, #btnNextItem
- * @calls renderTableRowsOnly
- * @returns {void}
+ * Computes table metrics and dynamically constructs pagination buttons in the HTML DOM.
  */
 function initPaginationSystem() {
     const tableBody = document.querySelector(".custom-table-tbody");
     if (!tableBody) return;
 
     const rows = tableBody.querySelectorAll("tr");
+    const hasNoDataRow = tableBody.querySelector('td[colspan]');
+    const totalRecords = hasNoDataRow ? 0 : rows.length;
 
-    const hasRealData = rows.length > 0 && !rows[0].querySelector('td[colspan]');
-    const totalRecords = hasRealData ? rows.length : 0;
     const totalPages = Math.ceil(totalRecords / recordsPerPage) || 1;
-
-    if (document.getElementById('lblTotalPages')) document.getElementById('lblTotalPages').innerText = totalPages;
-    if (document.getElementById('lblCurrentPage')) document.getElementById('lblCurrentPage').innerText = attendanceCurrentPage;
-    if (document.getElementById('lblTotalRecords')) document.getElementById('lblTotalRecords').innerText = totalRecords;
 
     const prevItem = document.getElementById('btnPrevItem');
     if (prevItem) {
         prevItem.innerHTML = '';
         const prevBtn = document.createElement('button');
-        prevBtn.className = "btn btn-sm btn-outline-secondary text-dark px-3 py-1";
-        prevBtn.style.borderRadius = "6px";
+        prevBtn.type = "button";
+        prevBtn.className = "btn btn-sm btn-pagination previous-btn px-3 py-1";
         prevBtn.innerText = "Previous";
         prevBtn.onclick = () => handlePreviousAndNext('prev', totalPages);
         prevItem.appendChild(prevBtn);
@@ -253,10 +239,19 @@ function initPaginationSystem() {
         container.innerHTML = '';
         for (let i = 1; i <= totalPages; i++) {
             const btn = document.createElement('button');
-            btn.className = `btn btn-sm px-3 py-1 fw-medium ${i === attendanceCurrentPage ? 'btn-primary' : 'btn-outline-secondary text-dark'}`;
-            btn.style.borderRadius = '6px';
+            btn.type = "button";
+
+            if (totalRecords === 0) {
+                
+                btn.className = "btn btn-sm btn-pagination px-3 py-1 fw-medium btn-primary-active";
+                btn.disabled = true;
+            } else {
+                btn.className = `btn btn-sm btn-pagination px-3 py-1 fw-medium ${i === attendanceCurrentPage ? 'btn-primary-active' : 'inactive'}`;
+            }
             btn.innerText = i;
+
             btn.onclick = () => {
+                if (attendanceCurrentPage === i || totalRecords === 0) return;
                 attendanceCurrentPage = i;
                 renderTableRowsOnly();
             };
@@ -272,8 +267,8 @@ function initPaginationSystem() {
     if (nextItem) {
         nextItem.innerHTML = '';
         const nextBtn = document.createElement('button');
-        nextBtn.className = "btn btn-sm btn-outline-secondary text-dark px-3 py-1";
-        nextBtn.style.borderRadius = "6px";
+        nextBtn.type = "button";
+        nextBtn.className = "btn btn-sm btn-pagination next-btn px-3 py-1";
         nextBtn.innerText = "Next";
         nextBtn.onclick = () => handlePreviousAndNext('next', totalPages);
         nextItem.appendChild(nextBtn);
@@ -283,47 +278,49 @@ function initPaginationSystem() {
 }
 
 /**
- * Filters and toggles the CSS display property of individual table body rows 
- * based on the selected page segment index, and highlights active button configurations.
- * 
- * @requires HTML_Elements: .custom-table-tbody, #lblCurrentPage, #dynamicPageButtons
- * @calls updateButtonStates
- * @returns {void}
+ * Toggles visibility of table rows based on active page index and updates metrics display.
  */
 function renderTableRowsOnly() {
     const tableBody = document.querySelector(".custom-table-tbody");
     if (!tableBody) return;
 
     const rows = tableBody.querySelectorAll("tr");
-    const totalRecords = rows.length;
+    if (rows.length === 0) return;
+
+    const hasNoDataRow = tableBody.querySelector('td[colspan]');
+    const totalRecords = hasNoDataRow ? 0 : rows.length;
     const totalPages = Math.ceil(totalRecords / recordsPerPage) || 1;
 
-    rows.forEach((row, index) => {
-        const pageIndex = Math.floor(index / recordsPerPage) + 1;
-        if (pageIndex === attendanceCurrentPage) {
+    if (totalRecords > 0) {
+        rows.forEach((row, index) => {
+            const pageIndex = Math.floor(index / recordsPerPage) + 1;
+            if (pageIndex === attendanceCurrentPage) {
+                row.style.setProperty('display', 'table-row', 'important');
+            } else {
+                row.style.setProperty('display', 'none', 'important');
+            }
+        });
+    } else {
+        rows.forEach((row) => {
             row.style.setProperty('display', 'table-row', 'important');
-        } else {
-            row.style.setProperty('display', 'none', 'important');
-        }
-    });
+        });
+    }
 
-    if (document.getElementById('lblCurrentPage')) document.getElementById('lblCurrentPage').innerText = attendanceCurrentPage;
+    updateTableFooterLabels(totalRecords, totalPages);
 
     const container = document.getElementById('dynamicPageButtons');
-    if (container) {
+    if (container && totalRecords > 0) {
         const listItems = container.querySelectorAll('li');
         listItems.forEach((li, index) => {
             const pageNum = index + 1;
             const btn = li.querySelector('button');
-            if (pageNum === attendanceCurrentPage) {
-                li.classList.add('active');
-                if (btn) {
-                    btn.className = "btn btn-sm px-3 py-1 fw-medium btn-primary";
-                }
-            } else {
-                li.classList.remove('active');
-                if (btn) {
-                    btn.className = "btn btn-sm px-3 py-1 fw-medium btn-outline-secondary text-dark";
+            if (btn) {
+                if (pageNum === attendanceCurrentPage) {
+                    li.classList.add('active');
+                    btn.className = "btn btn-sm btn-pagination px-3 py-1 fw-medium btn-primary-active";
+                } else {
+                    li.classList.remove('active');
+                    btn.className = "btn btn-sm btn-pagination px-3 py-1 fw-medium inactive";
                 }
             }
         });
@@ -333,13 +330,36 @@ function renderTableRowsOnly() {
 }
 
 /**
- * Handles index modifications for previous and next operations, 
- * updating the active page boundaries safely without overflowing boundaries.
- * 
- * @param {string} direction - Target execution command sequence ('prev' or 'next')
- * @param {number} totalPages - Total available pages calculated for evaluation
- * @calls renderTableRowsOnly
- * @returns {void}
+ * Looks up HTML elements by their IDs and accurately updates the metric counters 
+ * inside the "Showing X to Y of Z records" footer label layout blocks.
+ */
+function updateTableFooterLabels(totalRecords, totalPages) {
+    const lblStartRecord = document.getElementById('lblCurrentPage');
+    const lblEndRecord = document.getElementById('lblTotalPages');
+    const lblTotalRecords = document.getElementById('lblTotalRecords');
+
+    if (totalRecords === 0) {
+        if (lblStartRecord) lblStartRecord.innerText = "0";
+        if (lblEndRecord) lblEndRecord.innerText = "0";
+        if (lblTotalRecords) lblTotalRecords.innerText = "0";
+    } else {
+        const startRecord = ((attendanceCurrentPage - 1) * recordsPerPage) + 1;
+        let endRecord = attendanceCurrentPage * recordsPerPage;
+
+        if (endRecord > totalRecords) {
+            endRecord = totalRecords;
+        }
+
+        if (lblStartRecord) lblStartRecord.innerText = startRecord;
+        if (lblEndRecord) lblEndRecord.innerText = endRecord;
+        if (lblTotalRecords) lblTotalRecords.innerText = totalRecords;
+    }
+}
+
+/**
+ * Handles page index increments and decrements for the Previous and Next action control events.
+ * @param {string} direction - The explicit movement target keyword specification ('prev' or 'next').
+ * @param {number} totalPages - The total maximum computed page layout sheets available.
  */
 function handlePreviousAndNext(direction, totalPages) {
     if (direction === 'prev') {
@@ -355,12 +375,9 @@ function handlePreviousAndNext(direction, totalPages) {
 }
 
 /**
- * Manages the layout configuration and interaction accessibility limits for 
- * control buttons, introducing inline styles to denote restricted or clickable options.
- * 
- * @param {number} totalPages - Complete page count threshold to assess final targets
- * @requires HTML_Elements: #btnPrevItem, #btnNextItem
- * @returns {void}
+ * Enforces conditional state locks to disable or enable the Previous and Next buttons 
+ * based on the active tracking page constraints.
+ * @param {number} totalPages - The total maximum computed page layout sheets available.
  */
 function updateButtonStates(totalPages) {
     const prevItem = document.getElementById('btnPrevItem');
@@ -368,37 +385,33 @@ function updateButtonStates(totalPages) {
     const prevBtn = prevItem?.querySelector('button');
     const nextBtn = nextItem?.querySelector('button');
 
+    const isPrevDisabled = attendanceCurrentPage <= 1 || totalPages <= 1;
+    const isNextDisabled = attendanceCurrentPage >= totalPages || totalPages <= 1;
+
     if (prevItem && prevBtn) {
-        if (attendanceCurrentPage === 1) {
+        if (isPrevDisabled) {
             prevItem.classList.add("disabled");
-            prevBtn.style.opacity = '0.5';
-            prevBtn.style.cursor = 'not-allowed';
+            prevBtn.disabled = true;
         } else {
             prevItem.classList.remove("disabled");
-            prevBtn.style.opacity = '1';
-            prevBtn.style.cursor = 'pointer';
+            prevBtn.disabled = false;
         }
     }
 
     if (nextItem && nextBtn) {
-        if (attendanceCurrentPage === totalPages) {
+        if (isNextDisabled) {
             nextItem.classList.add("disabled");
-            nextBtn.style.opacity = '0.5';
-            nextBtn.style.cursor = 'not-allowed';
+            nextBtn.disabled = true;
         } else {
             nextItem.classList.remove("disabled");
-            nextBtn.style.opacity = '1';
-            nextBtn.style.cursor = 'pointer';
+            nextBtn.disabled = false;
         }
     }
 }
 
 /**
- * Captures selected values inside month fields to generate a fresh HTTP GET route, 
- * redirecting users to segmented attendance histories.
- * 
- * @requires HTML_Elements: #monthSelect
- * @returns {void}
+ * Captures the selected month attribute field from the UI element and shifts the window location context 
+ * by appending parameter criteria queries to reload target metrics.
  */
 function filterAttendance() {
     const monthSelect = document.getElementById("monthSelect");
@@ -408,10 +421,8 @@ function filterAttendance() {
 }
 
 /**
- * Clears parameters from modern search queries, reloading default states 
- * for active dashboard records.
- * 
- * @returns {void}
+ * Resets active filtering parameters by scrubbing appended URL parameters and returning execution 
+ * session routes back to the default historical attendance landing framework path.
  */
 function resetFilter() {
     window.location.href = '/Attendance/AttendanceHistory';
@@ -420,93 +431,65 @@ function resetFilter() {
 
 
 //--------Start Attendance Record Filters------------
+
 /**
- * Handles page index redirection for the attendance record tracking matrix,
- * verifying that the input index resides within valid boundary limits before firing queries.
- * 
- * @param {number} newPage - The targeted destination page sequence index to navigate toward
- * @requires HTML_Elements: #totalPages, #monthSelect, #yearDisplay, #deptSelect, #employeeSelect
- * @returns {void}
+ * Compiles all currently selected filter criteria parameters into a structured query sequence format.
+ * @returns {string} - An encoded URL query string segment matching chosen parameters.
  */
-function attendanceChangePage(newPage) {
+function getFilterQueryString() {
+    const month = document.getElementById("monthSelect")?.value || "";
+    const year = document.getElementById("yearDisplay")?.textContent.trim() || "";
+    const dept = document.getElementById("deptSelect")?.value || "";
+    const employee = document.getElementById("employeeSelect")?.value || "";
+
+    let queryString = `month=${month}&year=${year}`;
+
+    if (dept && dept !== "Select Department") {
+        queryString += `&dept=${encodeURIComponent(dept)}`;
+    }
+    if (employee && employee !== "Select Employee") {
+        queryString += `&employee=${encodeURIComponent(employee)}`;
+    }
+    return queryString;
+}
+
+/**
+ * Handles target window execution shifts to navigate across pagination indexes.
+ * @param {number} newPage - The specific target pagination destination index layer to execute.
+ */
+function changePage(newPage) {
+    
     const totalPagesInput = document.getElementById("totalPages");
     const totalPages = totalPagesInput ? parseInt(totalPagesInput.value) : 1;
-    if (newPage < 1) {
-        newPage = 1;
-    }
-    if (newPage > totalPages) {
-        newPage = totalPages;
-    }
 
-    const month = document.getElementById("monthSelect")?.value || "";
-    const year = document.getElementById("yearDisplay")?.innerText.trim() || "";
-    const dept = document.getElementById("deptSelect")?.value || "";
-    const employee = document.getElementById("employeeSelect")?.value || "";
+    if (newPage < 1) newPage = 1;
+    if (newPage > totalPages) newPage = totalPages;
 
-    let url = `/Attendance/AttendanceRecord?month=${month}&year=${year}&page=${newPage}`;
-
-    if (dept && dept !== "Select Department") {
-        url += `&dept=${encodeURIComponent(dept)}`;
-    }
-    if (employee && employee !== "Select Employee") {
-        url += `&employee=${encodeURIComponent(employee)}`;
-    }
-
-    window.location.href = url;
+    window.location.href = `/Attendance/AttendanceRecord?${getFilterQueryString()}&page=${newPage}`;
 }
 
 /**
- * Captures structural filters such as month, year, department, and employee selectors
- * to generate a refined dashboard lookup query sequence, reverting active pagination back to page 1.
- * 
- * @requires HTML_Elements: #monthSelect, #yearDisplay, #deptSelect, #employeeSelect
- * @returns {void}
+ * Triggers a fresh database filter pass and reloads structural results by returning layouts back to page index 1.
  */
 function filterRecords() {
-    const month = document.getElementById("monthSelect")?.value || "";
-    const year = document.getElementById("yearDisplay")?.innerText.trim() || "";
-    const dept = document.getElementById("deptSelect")?.value || "";
-    const employee = document.getElementById("employeeSelect")?.value || "";
-
-    let url = `/Attendance/AttendanceRecord?month=${month}&year=${year}&page=1`;
-
-    if (dept && dept !== "Select Department") {
-        url += `&dept=${encodeURIComponent(dept)}`;
-    }
-    if (employee && employee !== "Select Employee") {
-        url += `&employee=${encodeURIComponent(employee)}`;
-    }
-
-    window.location.href = url;
+    window.location.href = `/Attendance/AttendanceRecord?${getFilterQueryString()}&page=1`;
 }
 
 /**
- * Clears active dashboard search filters, redirecting the browser view
- * to the base Attendance Record entry point.
- * 
- * @returns {void}
+ * Flushes active parameter constraints and forces tracking route execution back to default directory baselines.
  */
 function resetRecordsFilter() {
     window.location.href = '/Attendance/AttendanceRecord';
 }
 
 /**
- * Attaches operational click event handlers to export targets, building out spreadsheet
- * download endpoints bundled with your active dashboard filter settings.
- * 
- * @requires HTML_Elements: #exportExcelBtn, #monthSelect, #yearDisplay, #deptSelect, #employeeSelect
- * @returns {void}
+ * Listens for individual DOM load states to safely register click event triggers on Excel download components.
  */
 document.addEventListener("DOMContentLoaded", function () {
     const exportBtn = document.getElementById("exportExcelBtn");
     if (exportBtn) {
         exportBtn.addEventListener("click", function () {
-            const month = document.getElementById("monthSelect")?.value || "";
-            const year = document.getElementById("yearDisplay")?.innerText.trim() || "";
-            const dept = document.getElementById("deptSelect")?.value || "";
-            const employee = document.getElementById("employeeSelect")?.value || "";
-
-            window.location.href = `/Attendance/ExportToExcel?month=${month}&year=${year}&dept=${encodeURIComponent(dept)}&employee=${encodeURIComponent(employee)}`;
+            window.location.href = `/Attendance/ExportToExcel?${getFilterQueryString()}`;
         });
     }
 });

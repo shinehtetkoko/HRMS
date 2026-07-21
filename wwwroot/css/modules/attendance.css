@@ -67,3 +67,88 @@
     font-size: 11px !important;
     letter-spacing: 0.5px !important;
 }
+
+.btn-pagination.inactive {
+    cursor: pointer !important;
+    color: #4A4A4A !important;
+    background-color: #ffffff !important;
+    border-color: #dee2e6 !important;
+    transition: all 0.2s ease !important;
+}
+
+    .btn-pagination.inactive:hover {
+        color: #0d6efd !important;
+        background-color: #f8f9fa !important;
+        border-color: #dee2e6 !important;
+    }
+
+.btn-pagination.previous-btn:not(:disabled),
+.btn-pagination.next-btn:not(:disabled) {
+    color: #4A4A4A !important;
+    background-color: #ffffff !important;
+    border-color: #dee2e6 !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+}
+
+    .btn-pagination.previous-btn:not(:disabled):hover,
+    .btn-pagination.next-btn:not(:disabled):hover {
+        color: #4A4A4A !important;
+        background-color: #f8f9fa !important;
+    }
+
+.btn-pagination.previous-btn:disabled,
+.btn-pagination.next-btn:disabled {
+    color: #8A8F94 !important;
+    background-color: #ffffff !important;
+    border-color: #dee2e6 !important;
+    cursor: not-allowed !important;
+    opacity: 1 !important;
+}
+
+.btn-pagination.btn-primary,
+.btn-pagination.btn-primary-active,
+.btn-pagination.btn-primary-active:disabled,
+.btn-pagination.btn-primary-active[disabled] {
+    color: #ffffff !important;
+    background-color: #0d6efd !important;
+    border-color: #0d6efd !important;
+    cursor: default !important;
+    font-weight: 600 !important;
+    opacity: 1 !important;
+}
+
+.btn-pagination,
+.btn-pagination:focus,
+.btn-pagination:active,
+.btn-pagination:hover,
+.page-item,
+.page-item *,
+.pagination,
+.pagination-sm {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.table-footer p.text-secondary,
+.table-footer p.text-secondary strong,
+.table-footer p.text-secondary span {
+    color: #6c757d !important;
+    font-weight: 400 !important;
+    font-size: 13px !important;
+}
+
+.btn-export-disabled,
+.btn-export-disabled:disabled {
+    opacity: 0.4 !important;
+    background-color: #e5e7eb !important;
+    color: #9ca3af !important;
+    border-color: #d1d5db !important;
+    cursor: not-allowed !important;
+    pointer-events: none !important;
+}
+
+    .btn-export-disabled i,
+    .btn-export-disabled span {
+        color: #9ca3af !important;
+    }

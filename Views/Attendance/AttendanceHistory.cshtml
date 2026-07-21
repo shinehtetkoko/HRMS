@@ -5,8 +5,8 @@
 }
 
 <div class="p-4 w-100">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="h3 fw-bold text-dark mb-0 fs-4">Attendance History</h1>
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <h1 class="fs-4 fw-bold m-0">Attendance History</h1>
     </div>
     <div class="card border-light shadow-sm rounded-3 mb-4">
         <div class="card-body p-4">
@@ -40,36 +40,35 @@
                 </div>
 
                 <div class="col-auto d-flex gap-2">
-                    <button class="btn btn-primary filter-btn px-4 py-2 fw-medium shadow-sm text-white" onclick="filterAttendance()">
+                    <button class="btn btn-primary px-4 py-2 text-sm fw-medium shadow-sm filter-btn" onclick="filterAttendance()">
                         Filter
                     </button>
-                    <button class="btn btn-secondary reset-btn px-4 py-2 fw-medium shadow-sm text-white" onclick="resetFilter()">
+                    <button class="btn btn-secondary px-4 py-2 text-sm fw-medium shadow-sm reset-btn" onclick="resetFilter()">
                         Reset
                     </button>
                 </div>
 
             </div>
 
-           <div class="alert custom-alert-banner border mt-4 mb-0 d-flex align-items-center rounded-3 p-2 px-3 fs-13">
+            <div class="alert custom-alert-banner border mt-4 mb-0 d-flex align-items-center rounded-3 p-2 px-3 fs-13">
                 <span>Showing attendance history for <strong id="infoText" class="px-1 fw-bold"></strong></span>
             </div>
 
         </div>
     </div>
-
-    <div class="card border-light shadow-sm rounded-3 overflow-hidden">
+    <div class="bg-white border border-light-subtle rounded-3 shadow-sm overflow-hiddden m-1">
         <div class="table-responsive-md">
-            <table class="table align-middle table-hover m-0 text-start text-nowrap fs-13">
+            <table class="table table-hover align-middle mb-0 text-start">
                 <thead class="custom-table-thead border-bottom border-light-subtle">
                     <tr class="border-b">
-                        <th class="px-4 py-3 border-bottom-0">Employee ID</th>
-                        <th class="px-4 py-3 border-bottom-0">Employee Name</th>
-                        <th class="px-4 py-3 border-bottom-0">Department</th>
-                        <th class="px-4 py-3 border-bottom-0">Date</th>
-                        <th class="px-4 py-3 border-bottom-0">Check-in</th>
-                        <th class="px-4 py-3 border-bottom-0">Check-out</th>
-                        <th class="px-4 py-3 border-bottom-0">Status</th>
-                        <th class="px-4 py-3 border-bottom-0">Total Work Hours</th>
+                        <th class="px-3 py-3 border-bottom-0">Employee ID</th>
+                        <th class="px-3 py-3 border-bottom-0">Employee Name</th>
+                        <th class="px-3 py-3 border-bottom-0">Department</th>
+                        <th class="px-3 py-3 border-bottom-0">Date</th>
+                        <th class="px-3 py-3 border-bottom-0">Check-in</th>
+                        <th class="px-3 py-3 border-bottom-0">Check-out</th>
+                        <th class="px-3 py-3 border-bottom-0">Status</th>
+                        <th class="px-3 py-3 border-bottom-0">Total Work Hours</th>
                     </tr>
                 </thead>
                 <tbody class="custom-table-tbody">
@@ -78,29 +77,29 @@
                         foreach (var item in Model.Attendances)
                         {
                             <tr class="border-bottom border-light-subtle">
-                                <td class="px-4 py-3">@($"EMP{item.User_Id:D3}")</td>
-                                <td class="px-4 py-3 fw-medium text-dark">@(item.User?.User_Name ?? "-")</td>
-                                <td class="px-4 py-3 text-secondary">@(item.User?.Department?.DepartmentName ?? "-")</td>
-                                <td class="px-4 py-3">@item.Attendance_Date.ToString("dd MMM yyyy")</td>
-                                <td class="px-4 py-3">@item.Check_In.ToLocalTime().ToString("hh:mm tt")</td>
-                                <td class="px-4 py-3">@(item.Check_Out.HasValue? item.Check_Out.Value.ToLocalTime().ToString("hh:mm tt") : "-")</td>
+                                <td class="px-3 py-3 text-secondary">EMP@(item.User_Id.ToString("D3"))</td>
+                                <td class="px-3 py-3 fw-medium text-dark">@(item.User?.User_Name ?? "-")</td>
+                                <td class="px-3 py-3 text-secondary">@(item.User?.Department?.DepartmentName ?? "-")</td>
+                                <td class="px-3 py-3">@item.Attendance_Date.ToString("dd MMM yyyy")</td>
+                                <td class="px-3 py-3">@item.Check_In.ToLocalTime().ToString("hh:mm tt")</td>
+                                <td class="px-3 py-3">@(item.Check_Out.HasValue ? item.Check_Out.Value.ToLocalTime().ToString("hh:mm tt") : "-")</td>
 
-                                <td class="px-4 py-3">
+                                <td class="px-3 py-3">
                                     @if (item.Attendance_Status == "Present")
                                     {
-                                        <span class="border rounded-pill d-inline-block text-center present-pill">Present</span>
+                                        <span class="border rounded-pill d-inline-block text-center green-pill">Present</span>
                                     }
                                     else if (item.Attendance_Status == "Late")
                                     {
-                                        <span class="border rounded-pill d-inline-block text-center late-pill">Late</span>
+                                        <span class="border rounded-pill d-inline-block text-center orange-pill">Late</span>
                                     }
                                     else
                                     {
-                                        <span class="border rounded-pill d-inline-block text-center absent-pill">@item.Attendance_Status</span>
+                                        <span class="border rounded-pill d-inline-block text-center red-pill">@item.Attendance_Status</span>
                                     }
                                 </td>
 
-                                <td class="px-4 py-3 fw-medium text-dark">
+                                <td class="px-3 py-3 fw-medium text-dark">
                                     @if (item.Check_Out.HasValue)
                                     {
                                         var duration = item.Check_Out.Value - item.Check_In;
@@ -123,9 +122,10 @@
                 </tbody>
             </table>
 
-            <div class="card-footer bg-light p-3 d-flex justify-content-between align-items-center border-top">
+
+            <div class="table-footer px-4 py-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
                 <p class="text-secondary mb-0 fs-13">
-                    Showing page <strong id="lblCurrentPage">1</strong> of <strong id="lblTotalPages">1</strong> (<span id="lblTotalRecords">@(Model?.Attendances?.Count() ?? 0)</span> records)
+                    Showing <strong id="lblCurrentPage">0</strong> to <strong id="lblTotalPages">0</strong> of <span id="lblTotalRecords">@(Model?.Attendances?.Count() ?? 0)</span> records
                 </p>
 
                 <nav aria-label="Table navigation">

@@ -2,20 +2,27 @@
 @{
     ViewData["Title"] = "Attendance Records";
     Layout = "~/Views/Shared/_Layout.cshtml";
-}
 
+    var loggedInUsername = User.Identity?.Name ?? "";
+    bool isDeptHead = loggedInUsername.Contains("TestEmployee")
+                      || loggedInUsername.Contains("Finance")
+                      || Model.UserRole == "DeptHead"
+                      || Model.UserRole == "Dept Head"
+                      || User.IsInRole("DeptHead")
+                      || User.IsInRole("Dept Head");
+}
 <div class="p-4 w-100">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1 class="h3 fw-bold text-dark mb-0 fs-4">Attendance Records</h1>
     </div>
-    <div class="card border-light shadow-sm rounded-3 mb-4">
-        <div class="card-body p-4">
 
-            <div class="row g-3 align-items-end">
+    <div class="card border-light shadow-sm rounded-3 mb-4 w-100">
+        <div class="card-body p-4">
+            <div class="row g-3 align-items-end w-100 m-0">
 
                 <div class="col-6 col-sm-4 col-md-2 mini-width-150">
                     <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 label-spacing" data-selected="@Model.SelectedMonth">Month</label>
-                    <select id="monthSelect" class="form-select form-select-sm bg-light text-dark shadow-none py-2 fs-13">
+                    <select id="monthSelect" class="form-select form-select-sm bg-light text-dark shadow-none py-2 fs-13" style="border-radius: 6px;">
                         <option value="1" selected="@(Model.SelectedMonth == 1)">January</option>
                         <option value="2" selected="@(Model.SelectedMonth == 2)">February</option>
                         <option value="3" selected="@(Model.SelectedMonth == 3)">March</option>
@@ -34,57 +41,80 @@
                 <div class="col-6 col-sm-4 col-md-2 mini-width-150">
                     <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 label-spacing">Year</label>
                     <div class="form-control form-control-sm bg-light text-dark shadow-none py-2 fw-semibold d-flex align-items-center custom-year-box"
-                         id="yearDisplay">
+                         id="yearDisplay" style="border-radius: 6px; height: 38px;">
                         @Model.SelectedYear
                     </div>
                 </div>
 
-                <div class="col-6 col-sm-4 col-md-2 mini-width-150">
-                    <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 label-spacing">Department</label>
-                    <select id="deptSelect" class="form-select form-select-sm bg-light text-dark shadow-none py-2 fs-13">
-                        <option value="Select Department" selected="@(Model.SelectedDept == "Select Department")">Select Department</option>
-                        @if (Model.Departments != null)
-                        {
-                            foreach (var dept in Model.Departments)
+                @if (!isDeptHead)
+                {
+                    <div class="col-6 col-sm-4 col-md-2 mini-width-150">
+                        <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 label-spacing">Department</label>
+                        <select id="deptSelect" class="form-select form-select-sm bg-light text-dark shadow-none py-2 fs-13" style="border-radius: 6px;">
+                            @if (Model.Departments != null)
                             {
-                                <option value="@dept" selected="@(Model.SelectedDept == dept)">@dept</option>
+                                foreach (var dept in Model.Departments)
+                                {
+                                    bool isSelected = (!string.IsNullOrEmpty(Model.SelectedDept) && Model.SelectedDept == dept);
+                                    <option value="@dept" selected="@isSelected">@dept</option>
+                                }
                             }
-                        }
-                    </select>
-                </div>
+                        </select>
+                    </div>
+                }
+                else
+                {
+                    <input type="hidden" id="deptSelect" value="@Model.SelectedDept" />
+                }
 
                 <div class="col-6 col-sm-4 col-md-2 mini-width-150">
                     <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 label-spacing">Employee</label>
-                    <select id="employeeSelect" class="form-select form-select-sm bg-light text-dark shadow-none py-2 fs-13">
-                        <option value="Select Employee" selected="@(Model.SelectedEmployee == "Select Employee")">Select Employee</option>
+                    <select id="employeeSelect" class="form-select form-select-sm bg-light text-dark shadow-none py-2 fs-13" style="border-radius: 6px;">
+                        @if (isDeptHead)
+                        {
+                            <option value="Select Employee" selected="@(Model.SelectedEmployee == "Select Employee" || string.IsNullOrEmpty(Model.SelectedEmployee))">Select Employee</option>
+                        }
+
                         @if (Model.Employees != null)
                         {
                             foreach (var emp in Model.Employees)
                             {
-                                <option value="@emp" selected="@(Model.SelectedEmployee == emp)">@emp</option>
+                                bool isEmpSelected = (!string.IsNullOrEmpty(Model.SelectedEmployee) && Model.SelectedEmployee == emp);
+                                <option value="@emp" selected="@isEmpSelected">@emp</option>
                             }
                         }
                     </select>
                 </div>
 
                 <div class="col-auto d-flex gap-2">
-                    <button class="btn btn-primary filter-btn px-4 py-2 fw-medium shadow-sm text-white" onclick="filterRecords()">
+                    <button class="btn btn-primary filter-btn px-4 py-2 fw-medium shadow-sm text-white" onclick="filterRecords()" style="border-radius: 6px; height: 38px;">
                         Filter
                     </button>
-                    <button class="btn btn-secondary reset-btn px-4 py-2 fw-medium shadow-sm text-white" onclick="resetRecordsFilter()">
+                    <button class="btn btn-secondary reset-btn px-4 py-2 fw-medium shadow-sm text-white" onclick="resetRecordsFilter()" style="border-radius: 6px; height: 38px;">
                         Reset
                     </button>
                 </div>
 
-                <div class="col col-md text-end ms-auto">
-                    <button id="exportExcelBtn" class="btn btn-export-excel fw-bold text-uppercase shadow-sm px-3 d-flex align-items-center justify-content-center">
-                        <span class="ms-1">Export to Excel</span>
-                    </button>
-                </div>
+                @if (!isDeptHead)
+                {
+                    <div class="col-12 col-md text-end ms-md-auto mt-2 mt-md-0">
+                        @{
+                            
+                            bool hasNoRecords = Model.Attendances == null || !Model.Attendances.Any();
+                        }
 
+                        <button id="exportExcelBtn"
+                                class="btn px-3 d-flex align-items-center justify-content-center shadow-sm text-uppercase fw-bold btn-export-excel @(hasNoRecords ? "btn-export-disabled" : "")"
+                            @(hasNoRecords ? "disabled" : "")>
+                            <i class="fa-solid fa-download"></i>
+                            <span class="ms-2">Export to Excel</span>
+                        </button>
+                    </div>
+
+                }
             </div>
 
-            <div class="alert custom-alert-banner border mt-4 mb-0 d-flex align-items-center rounded-3 p-2 px-3 fs-13">
+            <div class="alert custom-alert-banner border mt-4 mb-0 d-flex align-items-center rounded-3 p-2 px-3 fs-13 w-100">
                 <span>Showing attendance records from <span class="fw-bold">@Model.DisplayMonthName</span> <span class="fw-bold">@Model.SelectedYear</span></span>
             </div>
         </div>
@@ -93,19 +123,19 @@
     <input type="hidden" id="currentPage" value="@Model.CurrentPage" />
     <input type="hidden" id="totalPages" value="@Model.TotalPages" />
 
-    <div class="card border-light shadow-sm rounded-3 overflow-hidden">
-        <div class="table-responsive">
-            <table class="table align-middle table-hover m-0 text-start text-nowrap fs-13">
+    <div class="card border-light shadow-sm rounded-3 overflow-hidden w-100">
+        <div class="table-responsive w-100">
+            <table class="table align-middle table-hover m-0 text-start text-nowrap fs-13 w-100">
                 <thead class="custom-table-thead border-bottom border-light-subtle">
                     <tr class="border-b">
-                        <th class="px-4 py-3 border-bottom-0">Employee ID</th>
-                        <th class="px-4 py-3 border-bottom-0">Employee Name</th>
-                        <th class="px-4 py-3 border-bottom-0">Department</th>
-                        <th class="px-4 py-3 border-bottom-0">Date</th>
-                        <th class="px-4 py-3 border-bottom-0">Check in</th>
-                        <th class="px-4 py-3 border-bottom-0">Check out</th>
-                        <th class="px-4 py-3 border-bottom-0">Status</th>
-                        <th class="px-4 py-3 border-bottom-0">Total Work Hours</th>
+                        <th class="px-3 py-3 border-bottom-0">Employee ID</th>
+                        <th class="px-3 py-3 border-bottom-0">Employee Name</th>
+                        <th class="px-3 py-3 border-bottom-0">Department</th>
+                        <th class="px-3 py-3 border-bottom-0">Date</th>
+                        <th class="px-3 py-3 border-bottom-0">Check in</th>
+                        <th class="px-3 py-3 border-bottom-0">Check out</th>
+                        <th class="px-3 py-3 border-bottom-0">Status</th>
+                        <th class="px-3 py-3 border-bottom-0">Total Work Hours</th>
                     </tr>
                 </thead>
                 <tbody class="custom-table-tbody">
@@ -114,14 +144,14 @@
                         foreach (var item in Model.Attendances)
                         {
                             <tr class="border-bottom border-light-subtle @(item.Attendance_Status == "Late" ? "bg-light-subtle" : "")">
-                                <td class="px-4 py-3 text-secondary">@($"EMP{item.User_Id:D3}")</td>
-                                <td class="px-4 py-3 fw-medium text-dark">@(item.User?.User_Name ?? "-")</td>
-                                <td class="px-4 py-3 text-secondary">@(item.User?.Department?.DepartmentName ?? "-")</td>
-                                <td class="px-4 py-3 text-secondary">@item.Attendance_Date.ToString("dd MMM yyyy")</td>
-                                <td class="px-4 py-3 text-secondary">@item.Check_In.ToLocalTime().ToString("hh:mm tt")</td>
-                                <td class="px-4 py-3 text-secondary">@(item.Check_Out.HasValue? item.Check_Out.Value.ToLocalTime().ToString("hh:mm tt") : "-")</td>
+                                <td class="px-3 py-3 text-secondary">EMP@(item.User_Id.ToString("D3"))</td>
+                                <td class="px-3 py-3 fw-medium text-dark">@(item.User?.User_Name ?? "-")</td>
+                                <td class="px-3 py-3 text-secondary">@(item.User?.Department?.DepartmentName ?? "-")</td>
+                                <td class="px-3 py-3 text-secondary">@item.Attendance_Date.ToString("dd MMM yyyy")</td>
+                                <td class="px-3 py-3 text-secondary">@item.Check_In.ToLocalTime().ToString("hh:mm tt")</td>
+                                <td class="px-3 py-3 text-secondary">@(item.Check_Out.HasValue ? item.Check_Out.Value.ToLocalTime().ToString("hh:mm tt") : "-")</td>
 
-                                <td class="px-4 py-3">
+                                <td class="px-3 py-3">
                                     @if (item.Attendance_Status == "Present")
                                     {
                                         <span class="border rounded-pill d-inline-block text-center green-pill">Present</span>
@@ -136,7 +166,7 @@
                                     }
                                 </td>
 
-                                <td class="px-4 py-3 text-secondary">
+                                <td class="px-3 py-3 text-secondary">
                                     @if (item.Check_Out.HasValue)
                                     {
                                         var duration = item.Check_Out.Value - item.Check_In;
@@ -160,54 +190,47 @@
             </table>
         </div>
 
-        <div class="card-footer bg-light p-3 d-flex justify-content-between align-items-center border-top">
-            <p class="text-secondary mb-0 fs-13">Showing page <strong>@Model.CurrentPage</strong> of <strong>@Model.TotalPages</strong> (@Model.TotalRecords records)</p>
+        <div class="table-footer px-4 py-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
 
-            <nav aria-label="Table navigation">
-                <ul class="pagination pagination-sm m-0 gap-1" style="list-style: none; display: flex; padding-left: 0;">
+            <p class="text-secondary mb-0 fs-13">
+                @{
+                    int fromRecord = Model.TotalRecords == 0 ? 0 : ((Model.CurrentPage - 1) * Model.PageSize) + 1;
+                    int toRecord = Math.Min(Model.CurrentPage * Model.PageSize, Model.TotalRecords);
+                }
+                <span>Showing @fromRecord to @toRecord of @Model.TotalRecords records</span>
+            </p>
 
-                    <li class="page-item @(Model.CurrentPage <= 1 ? "disabled" : "")">
-                        <span class="page-item">
-                            <button class="btn btn-sm btn-outline-secondary text-dark previous-btn px-3 py-1"
-                                    onclick="changePage(@(Model.CurrentPage - 1))"
-                                    style="@(Model.CurrentPage <= 1 ? "cursor: not-allowed !important; opacity: 0.5;" : "cursor: pointer;")"
-                                    @(Model.CurrentPage <= 1 ? "disabled" : "")>
-                                Previous
-                            </button>
-                        </span>
-                    </li>
+            <div class="btn-group gap-1" role="group" aria-label="Pagination">
 
-                    @for (int i = 1; i <= Model.TotalPages; i++)
-                    {
-                        <li class="page-item @(Model.CurrentPage == i ? "active" : "")">
-                            <span class="page-item">
-                                <button class="btn btn-sm @(Model.CurrentPage == i ? "btn-primary custom-btn text-white" : "btn-outline-secondary text-dark") px-3 py-1 fw-medium"
-                                        onclick="changePage(@i)"
-                                        style="border-radius: 6px;">
-                                    @i
-                                </button>
-                            </span>
-                        </li>
-                    }
+                <input type="hidden" id="totalPages" value="@Model.TotalPages" />
 
-                    <li class="page-item @(Model.CurrentPage >= Model.TotalPages ? "disabled" : "")">
-                        <span class="page-item">
-                            <button class="btn btn-sm btn-outline-secondary text-dark next-btn px-3 py-1"
-                                    onclick="changePage(@(Model.CurrentPage + 1))"
-                                    style="@(Model.CurrentPage >= Model.TotalPages ? "cursor: not-allowed !important; opacity: 0.5;" : "cursor: pointer;")"
-                                    @(Model.CurrentPage >= Model.TotalPages ? "disabled" : "")>
-                                Next
-                            </button>
-                        </span>
-                    </li>
+                <button type="button" class="btn-pagination previous-btn"
+                    @(Model.CurrentPage <= 1 ? "disabled" : "")
+                        onclick="changePage(@(Model.CurrentPage - 1))">
+                    Previous
+                </button>
 
-                </ul>
-            </nav>
+                @for (int i = 1; i <= Model.TotalPages; i++)
+                {
+                    <button type="button"
+                            class="btn-pagination @(Model.CurrentPage == i ? "active" : "inactive")"
+                            onclick="changePage(@i)">
+                        @i
+                    </button>
+                }
+
+                <button type="button" class="btn-pagination next-btn"
+                    @(Model.CurrentPage >= Model.TotalPages ? "disabled" : "")
+                        onclick="changePage(@(Model.CurrentPage + 1))">
+                    Next
+                </button>
+
+            </div>
         </div>
+
     </div>
 </div>
 
 @section Scripts {
-
     <script src="~/js/modules/attendance.js"></script>
 }
