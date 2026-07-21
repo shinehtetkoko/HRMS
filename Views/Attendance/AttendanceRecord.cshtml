@@ -16,116 +16,115 @@
         <h1 class="h3 fw-bold text-dark mb-0 fs-4">Attendance Records</h1>
     </div>
 
-    <div class="card border-light shadow-sm rounded-3 mb-4 w-100">
-        <div class="card-body p-4">
-            <div class="row g-3 align-items-end w-100 m-0">
+    <div class="bg-white p-4 rounded-3 border shadow-sm mb-4">
+        <div class="row g-3 align-items-end">
 
-                <div class="col-6 col-sm-4 col-md-2 mini-width-150">
-                    <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 label-spacing" data-selected="@Model.SelectedMonth">Month</label>
-                    <select id="monthSelect" class="form-select form-select-sm bg-light text-dark shadow-none py-2 fs-13" style="border-radius: 6px;">
-                        <option value="1" selected="@(Model.SelectedMonth == 1)">January</option>
-                        <option value="2" selected="@(Model.SelectedMonth == 2)">February</option>
-                        <option value="3" selected="@(Model.SelectedMonth == 3)">March</option>
-                        <option value="4" selected="@(Model.SelectedMonth == 4)">April</option>
-                        <option value="5" selected="@(Model.SelectedMonth == 5)">May</option>
-                        <option value="6" selected="@(Model.SelectedMonth == 6)">June</option>
-                        <option value="7" selected="@(Model.SelectedMonth == 7)">July</option>
-                        <option value="8" selected="@(Model.SelectedMonth == 8)">August</option>
-                        <option value="9" selected="@(Model.SelectedMonth == 9)">September</option>
-                        <option value="10" selected="@(Model.SelectedMonth == 10)">October</option>
-                        <option value="11" selected="@(Model.SelectedMonth == 11)">November</option>
-                        <option value="12" selected="@(Model.SelectedMonth == 12)">December</option>
-                    </select>
+            <div class="col-6 col-sm-4 col-md-2 mini-width-150">
+                <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 label-spacing" data-selected="@Model.SelectedMonth">Month</label>
+                <select id="monthSelect" class="form-select form-select-sm bg-light text-dark shadow-none py-2 fs-13" style="border-radius: 6px;">
+                    <option value="1" selected="@(Model.SelectedMonth == 1)">January</option>
+                    <option value="2" selected="@(Model.SelectedMonth == 2)">February</option>
+                    <option value="3" selected="@(Model.SelectedMonth == 3)">March</option>
+                    <option value="4" selected="@(Model.SelectedMonth == 4)">April</option>
+                    <option value="5" selected="@(Model.SelectedMonth == 5)">May</option>
+                    <option value="6" selected="@(Model.SelectedMonth == 6)">June</option>
+                    <option value="7" selected="@(Model.SelectedMonth == 7)">July</option>
+                    <option value="8" selected="@(Model.SelectedMonth == 8)">August</option>
+                    <option value="9" selected="@(Model.SelectedMonth == 9)">September</option>
+                    <option value="10" selected="@(Model.SelectedMonth == 10)">October</option>
+                    <option value="11" selected="@(Model.SelectedMonth == 11)">November</option>
+                    <option value="12" selected="@(Model.SelectedMonth == 12)">December</option>
+                </select>
+            </div>
+
+            <div class="col-6 col-sm-4 col-md-2 mini-width-150">
+                <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 label-spacing">Year</label>
+                <div class="form-control form-control-sm bg-light text-dark shadow-none py-2 fw-semibold d-flex align-items-center custom-year-box"
+                     id="yearDisplay" style="border-radius: 6px; height: 38px;">
+                    @Model.SelectedYear
                 </div>
+            </div>
 
+            @if (!isDeptHead)
+            {
                 <div class="col-6 col-sm-4 col-md-2 mini-width-150">
-                    <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 label-spacing">Year</label>
-                    <div class="form-control form-control-sm bg-light text-dark shadow-none py-2 fw-semibold d-flex align-items-center custom-year-box"
-                         id="yearDisplay" style="border-radius: 6px; height: 38px;">
-                        @Model.SelectedYear
-                    </div>
-                </div>
-
-                @if (!isDeptHead)
-                {
-                    <div class="col-6 col-sm-4 col-md-2 mini-width-150">
-                        <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 label-spacing">Department</label>
-                        <select id="deptSelect" class="form-select form-select-sm bg-light text-dark shadow-none py-2 fs-13" style="border-radius: 6px;">
-                            @if (Model.Departments != null)
-                            {
-                                foreach (var dept in Model.Departments)
-                                {
-                                    bool isSelected = (!string.IsNullOrEmpty(Model.SelectedDept) && Model.SelectedDept == dept);
-                                    <option value="@dept" selected="@isSelected">@dept</option>
-                                }
-                            }
-                        </select>
-                    </div>
-                }
-                else
-                {
-                    <input type="hidden" id="deptSelect" value="@Model.SelectedDept" />
-                }
-
-                <div class="col-6 col-sm-4 col-md-2 mini-width-150">
-                    <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 label-spacing">Employee</label>
-                    <select id="employeeSelect" class="form-select form-select-sm bg-light text-dark shadow-none py-2 fs-13" style="border-radius: 6px;">
-                        @if (isDeptHead)
+                    <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 label-spacing">Department</label>
+                    <select id="deptSelect" class="form-select form-select-sm bg-light text-dark shadow-none py-2 fs-13" style="border-radius: 6px;">
+                        @if (Model.Departments != null)
                         {
-                            <option value="Select Employee" selected="@(Model.SelectedEmployee == "Select Employee" || string.IsNullOrEmpty(Model.SelectedEmployee))">Select Employee</option>
-                        }
-
-                        @if (Model.Employees != null)
-                        {
-                            foreach (var emp in Model.Employees)
+                            foreach (var dept in Model.Departments)
                             {
-                                bool isEmpSelected = (!string.IsNullOrEmpty(Model.SelectedEmployee) && Model.SelectedEmployee == emp);
-                                <option value="@emp" selected="@isEmpSelected">@emp</option>
+                                bool isSelected = (!string.IsNullOrEmpty(Model.SelectedDept) && Model.SelectedDept == dept);
+                                <option value="@dept" selected="@isSelected">@dept</option>
                             }
                         }
                     </select>
                 </div>
+            }
+            else
+            {
+                <input type="hidden" id="deptSelect" value="@Model.SelectedDept" />
+            }
 
-                <div class="col-auto d-flex gap-2">
-                    <button class="btn btn-primary filter-btn px-4 py-2 fw-medium shadow-sm text-white" onclick="filterRecords()" style="border-radius: 6px; height: 38px;">
-                        Filter
-                    </button>
-                    <button class="btn btn-secondary reset-btn px-4 py-2 fw-medium shadow-sm text-white" onclick="resetRecordsFilter()" style="border-radius: 6px; height: 38px;">
-                        Reset
+            <div class="col-6 col-sm-4 col-md-2 mini-width-150">
+                <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 label-spacing">Employee</label>
+                <select id="employeeSelect" class="form-select form-select-sm bg-light text-dark shadow-none py-2 fs-13" style="border-radius: 6px;">
+                    @if (isDeptHead)
+                    {
+                        <option value="Select Employee" selected="@(Model.SelectedEmployee == "Select Employee" || string.IsNullOrEmpty(Model.SelectedEmployee))">Select Employee</option>
+                    }
+
+                    @if (Model.Employees != null)
+                    {
+                        foreach (var emp in Model.Employees)
+                        {
+                            bool isEmpSelected = (!string.IsNullOrEmpty(Model.SelectedEmployee) && Model.SelectedEmployee == emp);
+                            <option value="@emp" selected="@isEmpSelected">@emp</option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <div class="col-auto d-flex gap-2">
+                <button class="btn btn-primary filter-btn px-4 py-2 fw-medium shadow-sm text-white" onclick="filterRecords()" style="border-radius: 6px; height: 38px;">
+                    Filter
+                </button>
+                <button class="btn btn-secondary reset-btn px-4 py-2 fw-medium shadow-sm text-white" onclick="resetRecordsFilter()" style="border-radius: 6px; height: 38px;">
+                    Reset
+                </button>
+            </div>
+
+            @if (!isDeptHead)
+            {
+                <div class="col-12 col-md text-end ms-md-auto mt-2 mt-md-0">
+                    @{
+
+                        bool hasNoRecords = Model.Attendances == null || !Model.Attendances.Any();
+                    }
+
+                    <button id="exportExcelBtn"
+                            class="btn px-3 d-flex align-items-center justify-content-center shadow-sm text-uppercase fw-bold btn-export-excel @(hasNoRecords ? "btn-export-disabled" : "")"
+                        @(hasNoRecords ? "disabled" : "")>
+                        <i class="fa-solid fa-download"></i>
+                        <span class="ms-2">Export to Excel</span>
                     </button>
                 </div>
 
-                @if (!isDeptHead)
-                {
-                    <div class="col-12 col-md text-end ms-md-auto mt-2 mt-md-0">
-                        @{
-                            
-                            bool hasNoRecords = Model.Attendances == null || !Model.Attendances.Any();
-                        }
-
-                        <button id="exportExcelBtn"
-                                class="btn px-3 d-flex align-items-center justify-content-center shadow-sm text-uppercase fw-bold btn-export-excel @(hasNoRecords ? "btn-export-disabled" : "")"
-                            @(hasNoRecords ? "disabled" : "")>
-                            <i class="fa-solid fa-download"></i>
-                            <span class="ms-2">Export to Excel</span>
-                        </button>
-                    </div>
-
-                }
-            </div>
-
-            <div class="alert custom-alert-banner border mt-4 mb-0 d-flex align-items-center rounded-3 p-2 px-3 fs-13 w-100">
-                <span>Showing attendance records from <span class="fw-bold">@Model.DisplayMonthName</span> <span class="fw-bold">@Model.SelectedYear</span></span>
-            </div>
+            }
         </div>
+
+        <div class="alert custom-alert-banner border mt-4 mb-0 d-flex align-items-center rounded-3 p-2 px-3 fs-13">
+            <span>Showing attendance records from <span class="fw-bold">@Model.DisplayMonthName</span> <span class="fw-bold">@Model.SelectedYear</span></span>
+        </div>
+
     </div>
 
     <input type="hidden" id="currentPage" value="@Model.CurrentPage" />
     <input type="hidden" id="totalPages" value="@Model.TotalPages" />
 
-    <div class="card border-light shadow-sm rounded-3 overflow-hidden w-100">
-        <div class="table-responsive w-100">
-            <table class="table align-middle table-hover m-0 text-start text-nowrap fs-13 w-100">
+    <div class="bg-white border rounded-2 shadow-sm overflow-hidden">
+        <div class="table-responsive" style="overflow-x: hidden;">
+            <table class="table align-middle table-hover m-0 text-start text-nowrap fs-13">
                 <thead class="custom-table-thead border-bottom border-light-subtle">
                     <tr class="border-b">
                         <th class="px-3 py-3 border-bottom-0">Employee ID</th>
@@ -190,7 +189,7 @@
             </table>
         </div>
 
-        <div class="table-footer px-4 py-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="table-footer px-4 py-3 d-flex flex-wrap justify-content-between align-items-center border-top">
 
             <p class="text-secondary mb-0 fs-13">
                 @{

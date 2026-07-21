@@ -127,8 +127,9 @@ namespace HRMS.Controllers
             {
                 return BadRequest(new { success = false, message = "Invalid data format" });
             }
-
-            var result = await _employeeService.RegisterNewUserAccountAsync(model);
+            var adminIdClaim = User.FindFirst("AccountId")?.Value;
+            int currentAdminId = int.Parse(adminIdClaim ?? "1");
+            var result = await _employeeService.RegisterNewUserAccountAsync(model, currentAdminId);
 
             if (!result.Success)
             {
@@ -219,7 +220,9 @@ namespace HRMS.Controllers
                 return BadRequest(new { success = false, message = "Invalid data format" });
             }
 
-            var result = await _employeeService.RegisterNewUserAccountAsync(model);
+            var accountIdClaim = User.FindFirst("AccountId")?.Value;
+            int currentAdminId = int.Parse(accountIdClaim ?? "1");
+            var result = await _employeeService.RegisterNewUserAccountAsync(model, currentAdminId);
 
             if (!result.Success)
             {
@@ -275,18 +278,25 @@ namespace HRMS.Controllers
 
             try
             {
-                var adminId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-                int currentAdminId = int.TryParse(adminId, out var id) ? id : 0;
+                var accountId =
+      User.FindFirstValue("AccountId");
+
+                int currentAccountId =
+                    int.TryParse(accountId, out var id) ? id : 0;
 
                 bool success = false;
 
                 if (model.AccountStatus == "Active")
                 {
-                    success = await _employeeService.UpdateEmployeeAsync(model);
+                    success = await _employeeService.UpdateEmployeeAsync(
+         model,
+         currentAccountId);
                 }
                 else
                 {
-                    success = await _employeeService.UpdateHRStatusAsync(model, currentAdminId);
+                    success = await _employeeService.UpdateHRStatusAsync(
+        model,
+        currentAccountId);
                 }
 
                 if (success)

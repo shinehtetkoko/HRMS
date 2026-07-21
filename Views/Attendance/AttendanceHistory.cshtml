@@ -8,57 +8,57 @@
     <div class="d-flex align-items-center justify-content-between mb-4">
         <h1 class="fs-4 fw-bold m-0">Attendance History</h1>
     </div>
-    <div class="card border-light shadow-sm rounded-3 mb-4">
-        <div class="card-body p-4">
 
-            <div class="row g-3 align-items-end">
+    <div class="bg-white p-4 rounded-3 border shadow-sm mb-4">
 
-                <div class="col-6 col-sm-4 col-md-2 mini-width-150">
-                    <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 label-spacing" data-selected="@Model.SelectedMonth">Month</label>
-                    <select id="monthSelect" class="form-select form-select-sm bg-light text-dark shadow-none py-2 fs-13">
-                        <option value="1" selected="@(Model.SelectedMonth == 1)">January</option>
-                        <option value="2" selected="@(Model.SelectedMonth == 2)">February</option>
-                        <option value="3" selected="@(Model.SelectedMonth == 3)">March</option>
-                        <option value="4" selected="@(Model.SelectedMonth == 4)">April</option>
-                        <option value="5" selected="@(Model.SelectedMonth == 5)">May</option>
-                        <option value="6" selected="@(Model.SelectedMonth == 6)">June</option>
-                        <option value="7" selected="@(Model.SelectedMonth == 7)">July</option>
-                        <option value="8" selected="@(Model.SelectedMonth == 8)">August</option>
-                        <option value="9" selected="@(Model.SelectedMonth == 9)">September</option>
-                        <option value="10" selected="@(Model.SelectedMonth == 10)">October</option>
-                        <option value="11" selected="@(Model.SelectedMonth == 11)">November</option>
-                        <option value="12" selected="@(Model.SelectedMonth == 12)">December</option>
-                    </select>
-                </div>
+        <div class="row g-3 align-items-end">
 
-                <div class="col-6 col-sm-4 col-md-2 mini-width-150">
-                    <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 label-spacing">Year</label>
-                    <div class="form-control form-control-sm bg-light text-dark shadow-none py-2 fw-semibold d-flex align-items-center custom-year-box"
-                         id="yearDisplay">
-                        @Model.SelectedYear
-                    </div>
-                </div>
-
-                <div class="col-auto d-flex gap-2">
-                    <button class="btn btn-primary px-4 py-2 text-sm fw-medium shadow-sm filter-btn" onclick="filterAttendance()">
-                        Filter
-                    </button>
-                    <button class="btn btn-secondary px-4 py-2 text-sm fw-medium shadow-sm reset-btn" onclick="resetFilter()">
-                        Reset
-                    </button>
-                </div>
-
+            <div class="col-6 col-sm-4 col-md-2 mini-width-150">
+                <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 label-spacing" data-selected="@Model.SelectedMonth">Month</label>
+                <select id="monthSelect" class="form-select form-select-sm bg-light text-dark shadow-none py-2 fs-13">
+                    <option value="1" selected="@(Model.SelectedMonth == 1)">January</option>
+                    <option value="2" selected="@(Model.SelectedMonth == 2)">February</option>
+                    <option value="3" selected="@(Model.SelectedMonth == 3)">March</option>
+                    <option value="4" selected="@(Model.SelectedMonth == 4)">April</option>
+                    <option value="5" selected="@(Model.SelectedMonth == 5)">May</option>
+                    <option value="6" selected="@(Model.SelectedMonth == 6)">June</option>
+                    <option value="7" selected="@(Model.SelectedMonth == 7)">July</option>
+                    <option value="8" selected="@(Model.SelectedMonth == 8)">August</option>
+                    <option value="9" selected="@(Model.SelectedMonth == 9)">September</option>
+                    <option value="10" selected="@(Model.SelectedMonth == 10)">October</option>
+                    <option value="11" selected="@(Model.SelectedMonth == 11)">November</option>
+                    <option value="12" selected="@(Model.SelectedMonth == 12)">December</option>
+                </select>
             </div>
 
-            <div class="alert custom-alert-banner border mt-4 mb-0 d-flex align-items-center rounded-3 p-2 px-3 fs-13">
-                <span>Showing attendance history for <strong id="infoText" class="px-1 fw-bold"></strong></span>
+            <div class="col-6 col-sm-4 col-md-2 mini-width-150">
+                <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 label-spacing">Year</label>
+                <div class="form-control form-control-sm bg-light text-dark shadow-none py-2 fw-semibold d-flex align-items-center custom-year-box"
+                     id="yearDisplay">
+                    @Model.SelectedYear
+                </div>
+            </div>
+
+            <div class="col-auto d-flex gap-2">
+                <button class="btn btn-primary px-4 py-2 text-sm fw-medium shadow-sm filter-btn" onclick="filterAttendance()">
+                    Filter
+                </button>
+                <button class="btn btn-secondary px-4 py-2 text-sm fw-medium shadow-sm reset-btn" onclick="resetFilter()">
+                    Reset
+                </button>
             </div>
 
         </div>
+
+        <div class="alert custom-alert-banner border mt-4 mb-0 d-flex align-items-center rounded-3 p-2 px-3 fs-13">
+            <span>Showing attendance history for <strong id="infoText" class="px-1 fw-bold"></strong></span>
+        </div>
+
+     
     </div>
-    <div class="bg-white border border-light-subtle rounded-3 shadow-sm overflow-hiddden m-1">
-        <div class="table-responsive-md">
-            <table class="table table-hover align-middle mb-0 text-start">
+    <div class="bg-white border rounded-2 shadow-sm overflow-hidden">
+        <div class="table-responsive" style="overflow-x: hidden;">
+            <table class="table align-middle table-hover m-0 text-start text-nowrap fs-13">
                 <thead class="custom-table-thead border-bottom border-light-subtle">
                     <tr class="border-b">
                         <th class="px-3 py-3 border-bottom-0">Employee ID</th>
@@ -123,7 +123,7 @@
             </table>
 
 
-            <div class="table-footer px-4 py-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="table-footer px-4 py-3 d-flex flex-wrap justify-content-between align-items-center border-top">
                 <p class="text-secondary mb-0 fs-13">
                     Showing <strong id="lblCurrentPage">0</strong> to <strong id="lblTotalPages">0</strong> of <span id="lblTotalRecords">@(Model?.Attendances?.Count() ?? 0)</span> records
                 </p>

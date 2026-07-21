@@ -24,13 +24,14 @@ namespace HRMS.Services
         private readonly AppDbContext _context;
         private readonly IEmailService _emailService;
         private readonly IWebHostEnvironment _env;
+        private readonly IAuditLogService _auditLogService;
 
-
-        public EmployeeService(AppDbContext context, IWebHostEnvironment env, IEmailService emailService)
+        public EmployeeService(AppDbContext context, IWebHostEnvironment env, IEmailService emailService, IAuditLogService auditLogService)
         {
             _context = context;
             _env = env;
             _emailService = emailService;
+            _auditLogService = auditLogService;
         }
 
         #region User Registration Logic
@@ -39,7 +40,7 @@ namespace HRMS.Services
         /// </summary>
         /// <param name="model">The registration payload details containing personal and account settings.</param>
         /// <returns>A tuple indicating success status and a feedback response message.</returns>
-        public async Task<(bool Success, string Message)> RegisterNewUserAccountAsync(UserRegisterViewModel model)
+        public async Task<(bool Success, string Message)> RegisterNewUserAccountAsync(UserRegisterViewModel model, int currentAdminId)
         {
             if (!Regex.IsMatch(model.User_Name, @"^[a-zA-Z\s]+$"))
             {
@@ -85,7 +86,7 @@ namespace HRMS.Services
                 };
 
                 _context.Set<User>().Add(newUser);
-                await _context.SaveChangesAsync(); 
+                await _context.SaveChangesAsync();
 
                 var userAccount = new UserAccount
                 {
@@ -101,7 +102,7 @@ namespace HRMS.Services
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
-
+                await _auditLogService.AddLogAsync(currentAdminId, userAccount, "Employee Management", "Created New User");
                 await _emailService.SendOneTimePasswordAsync(userAccount.Email, newUser.User_Name, oneTimePassword);
 
                 return (true, "Account created successfully! An automated one-time password has been sent to the registered email.");
@@ -111,7 +112,7 @@ namespace HRMS.Services
                 await transaction.RollbackAsync();
 
                 string detailedError = ex.InnerException != null ? ex.InnerException.Message : ex.Message;
- 
+
                 return (false, $"Database Error: {detailedError}");
             }
         }
@@ -279,11 +280,12 @@ namespace HRMS.Services
 
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
+                await _auditLogService.AddLogAsync(currentAdminId, user, "HR Management", "Updated HR Status");
                 return true;
             }
             catch (Exception ex)
             {
-                await transaction.RollbackAsync();              
+                await transaction.RollbackAsync();
                 return false;
             }
         }
@@ -293,7 +295,7 @@ namespace HRMS.Services
         /// </summary>
         /// <param name="model">The view model containing updated data.</param>
         /// <returns>True if the transaction successfully commits ; otherwise, false.</returns>
-        public async Task<bool> UpdateEmployeeAsync(HRUpdateViewModel model)
+        public async Task<bool> UpdateEmployeeAsync(HRUpdateViewModel model, int currentAdminId)
         {
             using var transaction = await _context.Database.BeginTransactionAsync();
             try
@@ -317,7 +319,7 @@ namespace HRMS.Services
                         }
                         else if (dept.DeptHeadUserId == user.User_Id)
                         {
-                            dept.DeptHeadUserId = null; 
+                            dept.DeptHeadUserId = null;
                         }
                         dept.updated_at = DateTime.UtcNow;
                     }
@@ -326,6 +328,7 @@ namespace HRMS.Services
 
                 await _context.Entry(user).Reference(u => u.Department).LoadAsync();
                 await transaction.CommitAsync();
+                await _auditLogService.AddLogAsync(currentAdminId, user, "Employee Management", "Updated Employee Details");
                 return true;
             }
             catch (Exception ex)
@@ -346,8 +349,8 @@ namespace HRMS.Services
         public async Task<ProfileViewModel> GetProfileDataAsync(int accountId)
         {
             var userAccount = await _context.UserAccounts
-                                    .Include(ua => ua.User) 
-                                    .ThenInclude(u => u.Department) 
+                                    .Include(ua => ua.User)
+                                    .ThenInclude(u => u.Department)
                                     .FirstOrDefaultAsync(ua => ua.Account_Id == accountId);
 
             if (userAccount == null || userAccount.User == null)
@@ -464,7 +467,7 @@ namespace HRMS.Services
         public async Task<IEnumerable<string>> GetDepartmentNamesAsync()
         {
             return await _context.Departments
-                                 .Where(d => d.DepartmentName != "HR") 
+                                 .Where(d => d.DepartmentName != "HR")
                                  .Select(d => d.DepartmentName)
                                  .Distinct()
                                  .ToListAsync();
@@ -486,7 +489,7 @@ namespace HRMS.Services
         public async Task<List<string>> GetAllPositionsAsync()
         {
             var positions = Enum.GetNames(typeof(Position))
-                        .ToList() 
+                        .ToList()
                         .Where(p => p != "HR")
                         .ToList();
 
@@ -921,7 +924,7 @@ namespace HRMS.Services
                 worksheet.Cells[1, 1].Value = "Row Number";
                 worksheet.Cells[1, 2].Value = "Error Message";
                 var sortedErrors = errors.OrderBy(e => e.RowNumber).ToList();
-                
+
                 for (int i = 0; i < consolidatedErrors.Count; i++)
                 {
                     worksheet.Cells[i + 2, 1].Value = consolidatedErrors[i].RowNumber;
@@ -941,6 +944,7 @@ namespace HRMS.Services
         /// <param name="accountId">The ID of the user account whose profile is being updated.</param>
         /// <param name="reviewedByUserId">The ID of the HR manager reviewing the request.</param>
         /// <returns>True if updates were successfully applied.</returns>
+
         public async Task<bool> ApproveProfileUpdateAsync(int accountId, int reviewedByUserId)
         {
             var userAccount = await _context.UserAccounts
@@ -975,6 +979,12 @@ namespace HRMS.Services
                 req.ReviewedByUserId = reviewedByUserId;
                 req.ReviewedAt = DateTime.UtcNow;
             }
+            await _auditLogService.AddLogAsync(
+                performedById: reviewedByUserId,
+                entity: user,
+                module: "Employee Profile",
+                action: "Approved Profile Update"
+            );
 
             await _context.SaveChangesAsync();
             return true;
