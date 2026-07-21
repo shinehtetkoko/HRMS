@@ -5,15 +5,15 @@ using Microsoft.EntityFrameworkCore;
 public class DeptSetupController : Controller
 {
     private readonly IDepartmentService _departmentService;
-    private readonly IAuditLogService _auditLogService;
+
     /// <summary>
     ///Initializes DeptSetupController
     /// </summary>
     /// <param name="departmentService">Department service instance</param>
-    public DeptSetupController(IDepartmentService departmentService, IAuditLogService auditLogService)
+    public DeptSetupController(IDepartmentService departmentService)
     {
         _departmentService = departmentService;
-        _auditLogService = auditLogService;
+
     }
 
     /// <summary>
@@ -49,8 +49,6 @@ public class DeptSetupController : Controller
                 return Json(new { success = false, message = "Department Name already exists." });
             }
             await _departmentService.AddDepartmentAsync(department);
-            int performedById = int.Parse(User.FindFirst("AccountId")!.Value);
-            await _auditLogService.AddLogAsync(performedById, department, "Department", "Created");
 
             return Json(new { success = true, message = "Data saved successfully." });
         }
@@ -88,8 +86,6 @@ public class DeptSetupController : Controller
         try
         {
             await _departmentService.UpdateDepartmentAsync(department);
-            int performedById = int.Parse(User.FindFirst("AccountId")!.Value);
-            await _auditLogService.AddLogAsync(performedById, department, "Department", "Updated");
             return Json(new { success = true, message = "Updated successfully.", updatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd") });
         }
         catch (InvalidOperationException ex)
@@ -116,16 +112,9 @@ public class DeptSetupController : Controller
     [HttpPost]
     public async Task<IActionResult> Delete(int id)
     {
-        var department = await _departmentService.GetDepartmentByIdAsync(id);
-        if (department == null)
-        {
-            return NotFound();
-        }
         try
         {
             await _departmentService.DeleteDepartmentAsync(id);
-            int performedById = int.Parse(User.FindFirst("AccountId")!.Value);
-            await _auditLogService.AddLogAsync(performedById, department, "Department", "Deleted");
             return Json(new { success = true, message = "Deleted successfully." });
         }
         catch (DbUpdateException)

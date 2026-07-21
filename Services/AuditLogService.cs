@@ -61,10 +61,6 @@ namespace HRMS.Services
                 {
                     resolvedTargetUserId = null;
                 }
-                else if (entity is ProfileUpdateRequest profileRequest)
-                {
-                    resolvedTargetUserId = profileRequest.UserId;
-                }
                 var log = new AuditLog { Performed_Account_Id = performedById, Target_User_Id = resolvedTargetUserId, Module_Name = module, Action_Type = action, Created_At = DateTime.UtcNow };
 
                 _context.AuditLogs.Add(log);

@@ -68,17 +68,16 @@
             </div>
         </div>
     </form>
-
-    <div class="bg-white border border-light-subtle rounded-3 shadow-sm overflow-hidden m-1">
+    <div class="bg-white border border-light-subtle rounded-3 shadow-sm overflow-hiddden m-1">
         <div class="table-responsive">
-            <table class="table align-middle table-hover m-0 text-start fs-13" style="table-layout: fixed; width: 100%;">
+            <table class="table table-hover align-middle mb-0 text-start">
                 <thead class="custom-table-thead border-bottom border-light-subtle">
-                    <tr class="border-0">
-                        <th class="px-4 py-3 border-bottom-0" style="width: 20%;">Timestamp</th>
-                        <th class="px-4 py-3 border-bottom-0" style="width: 22%;">Performed By</th>
-                        <th class="px-4 py-3 border-bottom-0" style="width: 22%;">Target</th>
-                        <th class="px-4 py-3 border-bottom-0" style="width: 16%;">Module</th>
-                        <th class="px-4 py-3 border-bottom-0" style="width: 20%;">Action</th>
+                    <tr class="border-b">
+                        <th class="px-4 py-3 border-bottom-0">Timestamp</th>
+                        <th class="px-4 py-3 border-bottom-0">Performed By</th>
+                        <th class="px-4 py-3 border-bottom-0">Target</th>
+                        <th class="px-4 py-3 border-bottom-0">Module</th>
+                        <th class="px-4 py-3 border-bottom-0">Action</th>
                     </tr>
                 </thead>
                 <tbody class="custom-table-tbody">
@@ -86,22 +85,21 @@
                     {
                         @foreach (var item in Model)
                         {
-                            <tr class="border-bottom border-light-subtle">
-                                <td class="px-4 py-3 text-nowrap">@item.Created_At.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</td>
-
-                                <td class="px-4 py-3 text-wrap">
+                            <tr>
+                                <td class="px-4 py-3"> @item.Created_At.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</td>
+                                <td class="px-4 py-3">
                                     @item.PerformedByAccount?.User?.User_Name
-                                    <span class="badge bg-light text-dark d-inline-block mt-1">
+                                    <span class="badge bg-light text-dark">
                                         (@item.PerformedByAccount?.Role?.Role_Name)
                                     </span>
                                 </td>
-                                <td class="px-4 py-3 text-wrap">
+                                <td class="px-4 py-3">
                                     @if (item.TargetUser != null)
                                     {
-                                        <span class="fw-bold d-inline-block">@item.TargetUser.User_Name</span>
+                                        <span class="fw-bold">@item.TargetUser.User_Name</span>
                                         @if (!string.IsNullOrEmpty(item.TargetUser.User_Dummy1))
                                         {
-                                            <span class="badge bg-light text-dark ms-1 d-inline-block mt-1">(@item.TargetUser.User_Dummy1)</span>
+                                            <span class="badge bg-light text-dark ms-1"> (@item.TargetUser.User_Dummy1)</span>
                                         }
                                     }
                                     else
@@ -109,8 +107,8 @@
                                         <span>-</span>
                                     }
                                 </td>
-                                <td class="px-4 py-3 text-wrap">@item.Module_Name</td>
-                                <td class="px-4 py-3 text-wrap">@item.Action_Type</td>
+                                <td class="px-4 py-3">@item.Module_Name</td>
+                                <td class="px-4 py-3">@item.Action_Type</td>
                             </tr>
                         }
                     }

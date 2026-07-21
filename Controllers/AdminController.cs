@@ -127,9 +127,8 @@ namespace HRMS.Controllers
             {
                 return BadRequest(new { success = false, message = "Invalid data format" });
             }
-            var adminIdClaim = User.FindFirst("AccountId")?.Value;
-            int currentAdminId = int.Parse(adminIdClaim ?? "1");
-            var result = await _employeeService.RegisterNewUserAccountAsync(model, currentAdminId);
+
+            var result = await _employeeService.RegisterNewUserAccountAsync(model);
 
             if (!result.Success)
             {
@@ -220,9 +219,7 @@ namespace HRMS.Controllers
                 return BadRequest(new { success = false, message = "Invalid data format" });
             }
 
-            var accountIdClaim = User.FindFirst("AccountId")?.Value;
-            int currentAdminId = int.Parse(accountIdClaim ?? "1");
-            var result = await _employeeService.RegisterNewUserAccountAsync(model, currentAdminId);
+            var result = await _employeeService.RegisterNewUserAccountAsync(model);
 
             if (!result.Success)
             {
@@ -278,25 +275,18 @@ namespace HRMS.Controllers
 
             try
             {
-                var accountId =
-      User.FindFirstValue("AccountId");
-
-                int currentAccountId =
-                    int.TryParse(accountId, out var id) ? id : 0;
+                var adminId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                int currentAdminId = int.TryParse(adminId, out var id) ? id : 0;
 
                 bool success = false;
 
                 if (model.AccountStatus == "Active")
                 {
-                    success = await _employeeService.UpdateEmployeeAsync(
-         model,
-         currentAccountId);
+                    success = await _employeeService.UpdateEmployeeAsync(model);
                 }
                 else
                 {
-                    success = await _employeeService.UpdateHRStatusAsync(
-        model,
-        currentAccountId);
+                    success = await _employeeService.UpdateHRStatusAsync(model, currentAdminId);
                 }
 
                 if (success)
