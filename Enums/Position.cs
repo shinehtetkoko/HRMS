@@ -4,8 +4,18 @@ namespace HRMS.Enums.Position
     {
         Manager,
         Developer,
+        SoftwareEngineer,
+        TechLead,
         HR,
-        QAEngineer
+        QAEngineer,
+        Tester, 
+        QALead,
+        UI_UXDesigner, 
+        DesignDirector,
+        Accountant, 
+        FinancialAnalyst,
+        MarketingManager, 
+        JuniorAccountExecutive
     }
 
 }

@@ -188,6 +188,13 @@ namespace HRMS.Controllers
         public async Task<IActionResult> Import(IFormFile file)
         {
             if (file == null || file.Length == 0) return Json(new { success = false, message = "File is empty" });
+
+            var extension = Path.GetExtension(file.FileName).ToLower();
+            if (extension != ".xlsx" && extension != ".xls")
+            {
+                return Json(new { success = false, message = "Invalid file type. Please upload an Excel file." });
+            }
+
             try
             {
                 var result = await _employeeService.ReadExcelAsync(file);
@@ -198,6 +205,12 @@ namespace HRMS.Controllers
                     Response.Headers.Add("X-Import-Error-Type", "InvalidFormat");
                     var stream = _employeeService.GenerateErrorExcel(result.Errors);
                     return File(stream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "ErrorReport.xlsx");
+                }
+
+                bool isExceedError = result.Errors.Any(e => e.ErrorMessage.Contains("exceeds the maximum limit"));
+                if (isExceedError)
+                {
+                    return Json(new { success = false, message = result.Errors.First().ErrorMessage });
                 }
 
                 var importResult = await _employeeService.ImportEmployeesFromExcel(result.ValidData);

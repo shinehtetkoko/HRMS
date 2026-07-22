@@ -143,7 +143,7 @@ namespace HRMS.Services
                 .Select(u => new HRDirectoryViewModel
                 {
                     User_Id = u.User_Id,
-                    HR_Id = $"HR-{u.User_Id:D2}",
+                    HR_Id = $"HR{u.User_Id:D3}",
                     HR_Name = u.User_Name,
                     Email = _context.Set<UserAccount>().Where(ua => ua.User_Id == u.User_Id).Select(ua => ua.Email).FirstOrDefault() ?? "N/A"
                 }).ToListAsync();
@@ -200,11 +200,17 @@ namespace HRMS.Services
 
             var resignation = await _context.Set<Resignation>()
                 .FirstOrDefaultAsync(r => r.User_Id == userId);
+            
+            string generatedEmpId = $"EMP{user.User_Id:D3}";
+            if (user.Department?.DepartmentName?.Equals("HR", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                generatedEmpId = $"HR{user.User_Id:D3}";
+            }
 
             return new HRUpdateViewModel
             {
                 User_Id = user.User_Id,
-                Emp_Id = $"EMP-{user.User_Id:D3}",
+                Emp_Id = generatedEmpId,
                 User_Name = user.User_Name,
                 Gender = user.Gender,
                 Dob = user.Dob,
@@ -518,7 +524,7 @@ namespace HRMS.Services
 
             if (!string.IsNullOrEmpty(department) && department != "All")
             {
-                query = query.Where(u => u.Department != null && u.Department.DepartmentName == department);
+                query = query.Where(u => u.Department != null && u.Department.DepartmentName.Trim() == department.Trim());
             }
 
             int totalRecords = await query.CountAsync();
@@ -625,13 +631,6 @@ namespace HRMS.Services
             var validList = new List<EmployeeImportDtoViewModel>();
             var errorRows = new List<EmployeeImportDtoViewModel>();
 
-            var extension = Path.GetExtension(file.FileName).ToLower();
-            if (extension != ".xlsx" && extension != ".xls")
-            {
-                errorRows.Add(new EmployeeImportDtoViewModel { ErrorMessage = "Invalid file type. Please upload an Excel file." });
-                return (validList, errorRows);
-            }
-
             if (file == null || file.Length == 0)
             {
                 errorRows.Add(new EmployeeImportDtoViewModel { ErrorMessage = "The uploaded file is empty." });
@@ -719,18 +718,27 @@ namespace HRMS.Services
                             }
                         }
 
-                        string genderValue = worksheet.Cells[row, 3].Value?.ToString();
-                        string marriedValue = worksheet.Cells[row, 6].Value?.ToString();
+                        string genderRaw = worksheet.Cells[row, 3].Value?.ToString().Trim().ToLower();
+                        int genderValue = 0;
+                        if (genderRaw == "male") genderValue = 1;
+                        else if (genderRaw == "female") genderValue = 2;
+
+                        string marriedRaw = worksheet.Cells[row, 6].Value?.ToString().Trim().ToLower() ?? "";
+                        int marriedValue = 0;
+                        if (marriedRaw == "married" || marriedRaw == "1" || marriedRaw == "true")
+                        {
+                            marriedValue = 1;
+                        }
 
                         var dto = new EmployeeImportDtoViewModel
                         {
                             RowNumber = row,
                             User_Name = worksheet.Cells[row, 1].Value?.ToString(),
                             Department_Name = worksheet.Cells[row, 2].Value?.ToString(),
-                            Gender = int.TryParse(worksheet.Cells[row, 3].Value?.ToString(), out int g) ? g : 0,
+                            Gender = genderValue,
                             Nrc = worksheet.Cells[row, 4].Value?.ToString(),
                             Dob = DateTime.TryParse(worksheet.Cells[row, 5].Value?.ToString(), out DateTime d) ? d : DateTime.MinValue,
-                            Married_Status = int.TryParse(worksheet.Cells[row, 6].Value?.ToString(), out int s) ? s : 0,
+                            Married_Status = marriedValue,
                             Position = pos,
                             Hired_Date = DateTime.TryParse(worksheet.Cells[row, 8].Value?.ToString(), out DateTime h) ? h : DateTime.MinValue,
                             Qualification = worksheet.Cells[row, 9].Value?.ToString(),
