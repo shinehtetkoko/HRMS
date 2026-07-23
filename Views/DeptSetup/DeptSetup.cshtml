@@ -9,9 +9,9 @@
         <label role="button" onclick="openDepartmentModal()" class="btn text-white px-4 py-2 fw-medium shadow-sm custom-btn cursor-pointer"> Create Department</label>
     </div>
     <div class="bg-white border rounded-3 shadow-sm overflow-hidden">
-        <table class="table align-middle mb-0">
-            <thead class="table-light border-bottom">
-                <tr class="border-0">
+        <table class="table table-hover align-middle mb-0 text-start">
+            <thead class="custom-table-thead border-bottom border-light-subtle">
+                <tr class="border-b text-nowrap">
                     <th class="px-4 py-3 border-0">Department ID</th>
                     <th class="px-4 py-3 border-0">Department Name</th>
                     <th class="px-4 py-3 border-0">Created Date</th>
@@ -19,19 +19,19 @@
                     <th class="px-4 py-3 border-0" style="width: 180px;">Action</th>
                 </tr>
             </thead>
-            <tbody id="dept-table-body">
+            <tbody id="dept-table-body" class="custom-table-tbody">
                 @if (Model != null && Model.Any())
                 {
                     @foreach (var item in Model)
                     {
-                        <tr>
-                            <td class="px-4 py-3"> @("DEPT-" + item.DepartmentId.ToString("D3")) </td>
+                        <tr class="border-bottom border-light-subtle">
+                            <td class="px-4 py-3">@("DEPT-" + item.DepartmentId.ToString("D3"))</td>
                             <td class="px-4 py-3">@item.DepartmentName</td>
                             <td class="px-4 py-3">@item.CreatedAt.ToString("yyyy-MM-dd")</td>
                             <td class="px-4 py-3">@(item.updated_at?.ToString("yyyy-MM-dd") ?? "-")</td>
-                            <td class="px-4 py-3">
+                            <td class="px-3 py-3">
                                 <button type="button" class="btn btn-custom-blue d-inline-flex align-items-center gap-2 px-2 py-1.5 fw-medium shadow-sm" onclick="openEditModal(@item.DepartmentId, '@item.DepartmentName')">  <i class="fa-regular fa-pen-to-square"></i> Edit </button>
-                                <button type="button" class="btn btn-custom-blue d-inline-flex align-items-center gap-2 px-2 py-1.5 fw-medium shadow-sm" onclick="confirmDelete(@item.DepartmentId)"> Delete </button>
+                                <button type="button" class="btn btn-custom-red d-inline-flex align-items-center gap-2 px-2 py-1.5 fw-medium shadow-sm" onclick="confirmDelete(@item.DepartmentId)"> Delete </button>
                             </td>
                         </tr>
                     }

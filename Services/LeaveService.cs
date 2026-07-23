@@ -21,7 +21,7 @@ namespace HRMS.Services
         /// </summary>
         /// <returns>A tuple containing the leave items, total record count, and total page count.</returns>
         public async Task<(IEnumerable<LeaveRequestViewModel> Items, int TotalRecords, int TotalPages)> GetFilteredLeavesAsync(
-         string mode, int? month, int? year, int page, int pageSize, int currentUserId, bool isHR, string? employeeId = null)
+        string mode, int? month, int? year, int page, int pageSize, int currentUserId, bool isHR, string? employeeId = null)
         {
             var query = _context.LeaveRequests.Include(l => l.User).ThenInclude(u => u.Department).Include(l => l.LeaveType).AsQueryable();
 
@@ -64,7 +64,9 @@ namespace HRMS.Services
                 Status = l.status,
                 Reason = l.reason,
                 Attachment = null,
-                AttachmentPath = l.attachment
+                AttachmentPath = l.attachment,
+                Remark = l.remark 
+
             });
             var pagedItems = await projectedQuery
                 .Skip((page - 1) * pageSize)

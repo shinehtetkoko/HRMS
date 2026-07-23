@@ -1,22 +1,27 @@
 ﻿//-----------------------Start Department Setup----------------------------//
+
 /**
  * Global initialization for Department Modals.
  * Sets up Bootstrap modal instances when the DOM is fully loaded.
  */
 document.addEventListener('DOMContentLoaded', function () {
     const createModalEl = document.getElementById('createModal');
-    if (createModalEl) {
+    if (createModalEl)
+    {
         window.createModal = new bootstrap.Modal(createModalEl);
+        createModalEl.addEventListener('hidden.bs.modal', function () {
+            document.getElementById('input-dept-name').value = '';
+        });
     }
 });
 
 /**
- * Opens the 'Create Department' modal and auto-generates the next ID.
+ * Opens the 'Create Department' modal.
  */
 function openDepartmentModal() {
-    if (window.createModal) {
-        const count = document.querySelectorAll('#dept-table-body tr:not(#no-data-row)').length + 1;
-        document.getElementById('input-dept-id').value = "DEPT-" + String(count).padStart(3, '0');
+    if (window.createModal)
+    {
+        document.getElementById('input-dept-name').value = '';
         window.createModal.show();
     }
 }
@@ -24,7 +29,8 @@ function openDepartmentModal() {
 /**
  * Hides the 'Create Department' modal.
  */
-function closeDepartmentModal() {
+function closeDepartmentModal()
+{
     if (window.createModal) {
         window.createModal.hide();
     }
@@ -42,12 +48,14 @@ async function saveDepartmentData(event, redirectUrl) {
     const deptNameInput = document.getElementById('input-dept-name');
     const deptName = deptNameInput.value.trim();
 
-    if (!deptName) {
+    if (!deptName)
+    {
         alert("Please enter a department name.");
         deptNameInput.focus();
         return;
     }
-    if (deptName.length > 50) {
+    if (deptName.length > 50)
+    {
         alert("Department name cannot exceed 50 characters.");
         return;
     }
@@ -99,15 +107,18 @@ async function updateDepartment() {
     const deptId = document.getElementById('edit-dept-id').value;
     const deptName = document.getElementById('edit-dept-name').value.trim();
 
-    if (!deptName) {
+    if (!deptName)
+    {
         alert("Department name cannot be empty.");
         return;
     }
-    if (deptName.length > 50) {
+    if (deptName.length > 50)
+    {
         alert("Department name cannot exceed 50 characters.");
         return;
     }
-    if (deptName.toLowerCase() === currentOriginalName.toLowerCase()) {
+    if (deptName.toLowerCase() === currentOriginalName.toLowerCase())
+    {
         alert("Please change the department name to update.");
         return;
     }
@@ -119,10 +130,12 @@ async function updateDepartment() {
     });
 
     const result = await response.json();
-    if (result.success) {
+    if (result.success)
+    {
         alert(result.message);
         window.location.reload();
-    } else {
+    } else
+    {
         alert(result.message);
     }
 }
@@ -135,20 +148,24 @@ async function updateDepartment() {
  * @returns {Promise<void>} A promise that completes when the deletion process is handled.
  */
 async function confirmDelete(id) {
-    if (confirm("Are you sure you want to delete this department?")) {
+    if (confirm("Are you sure you want to delete this department?"))
+    {
         try {
             const response = await fetch('/DeptSetup/Delete/' + id, {
                 method: 'POST'
             });
             const result = await response.json();
 
-            if (result.success) {
+            if (result.success)
+            {
                 alert(result.message);
                 window.location.reload();
-            } else {
+            } else
+            {
                 alert(result.message);
             }
-        } catch (error) {
+        } catch (error)
+        {
             alert("An error occurred while deleting.");
         }
     }

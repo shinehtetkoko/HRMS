@@ -23,6 +23,15 @@ public class DeptSetupController : Controller
     public async Task<IActionResult> DeptSetup()
     {
         var depts = await _departmentService.GetAllDepartmentsAsync();
+
+        int maxId = 0;
+        if (depts != null && depts.Any())
+        {
+            maxId = depts.Max(d => d.DepartmentId);
+        }
+
+        ViewBag.NextDeptId = "DEPT-" + (maxId + 1).ToString("D3");
+
         return View(depts);
     }
     /// <summary>
