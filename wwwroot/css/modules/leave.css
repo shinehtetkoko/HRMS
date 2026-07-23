@@ -452,38 +452,48 @@ btn-custom-reset:hover {
     cursor: pointer;
     text-decoration: none;
 }
-
+/* Common Badge Style */
 .custom-badge {
-    padding: 5px 15px !important;
-    border-radius: 50px !important;
-    border: 1px solid !important;
-    display: inline-block;
-    text-align: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 80px;
+    height: 28px;
+    padding: 4px 18px;
+    border-radius: 999px;
+    font-size: 13px;
     font-weight: 500;
+    border: 1px solid transparent;
 }
 
+/* Pending */
 .badge-pending-bright {
-    background-color: #fff3e6 !important;
-    color: #fd5d14 !important;
-    border-color: #ffdfc4 !important;
+    width: 76px;
+    padding: 3px 10px;
+    font-size: 12px;
+    background-color: #ffedd5;
+    color: #ea580c;
+    border-color: #fed7aa !important;
 }
 
+/* Approved */
 .badge-approved-bright {
-    background-color: #e6f7ed !important;
-    color: #198754 !important;
-    border-color: #c7eed8 !important;
+    width: 76px;
+    padding: 3px 10px;
+    font-size: 12px;
+    background-color: #f0fdf4;
+    color: #16a34a;
+    border-color: #bbf7d0 !important;
 }
 
+/* Rejected */
 .badge-rejected-bright {
-    background-color: #fce8e8 !important;
-    color: #dc3545 !important;
-    border-color: #f5c6cb !important;
-}
-
-.badge-light-green {
-    background-color: #d1e7dd !important;
-    color: #0f5132 !important;
-    border: 1px solid #badbcc !important;
+    width: 76px;
+    padding: 3px 10px;
+    font-size: 12px;
+    background-color: #fef2f2;
+    color: #dc2626;
+    border-color: #fecaca !important;
 }
 
 .blue {

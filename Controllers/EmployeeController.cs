@@ -10,11 +10,14 @@ namespace HRMS.Controllers
     {
         private readonly IEmployeeService _employeeService;
         private readonly IDashboardService _dashboardService;
+        private readonly IAuditLogService _auditLogService;
 
-        public EmployeeController(IEmployeeService employeeService, IDashboardService dashboardService)
+        public EmployeeController(IEmployeeService employeeService, IDashboardService dashboardService,
+    IAuditLogService auditLogService)
         {
             _employeeService = employeeService;
             _dashboardService = dashboardService;
+            _auditLogService = auditLogService;
         }
         public IActionResult Index()
         {
@@ -100,7 +103,7 @@ namespace HRMS.Controllers
         [Authorize(Roles = "HR")]
         public async Task<IActionResult> EmployeeDirectory(string status = "Active", string department = "All", int page = 1)
         {
-            int pageSize = 10; 
+            int pageSize = 10;
 
             var pagedResult = await _employeeService.GetFilteredEmployeesAsync(status, department, page, pageSize);
 
@@ -188,6 +191,13 @@ namespace HRMS.Controllers
         public async Task<IActionResult> Import(IFormFile file)
         {
             if (file == null || file.Length == 0) return Json(new { success = false, message = "File is empty" });
+
+            var extension = Path.GetExtension(file.FileName).ToLower();
+            if (extension != ".xlsx" && extension != ".xls")
+            {
+                return Json(new { success = false, message = "Invalid file type. Please upload an Excel file." });
+            }
+
             try
             {
                 var result = await _employeeService.ReadExcelAsync(file);
@@ -198,6 +208,12 @@ namespace HRMS.Controllers
                     Response.Headers.Add("X-Import-Error-Type", "InvalidFormat");
                     var stream = _employeeService.GenerateErrorExcel(result.Errors);
                     return File(stream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "ErrorReport.xlsx");
+                }
+
+                bool isExceedError = result.Errors.Any(e => e.ErrorMessage.Contains("exceeds the maximum limit"));
+                if (isExceedError)
+                {
+                    return Json(new { success = false, message = result.Errors.First().ErrorMessage });
                 }
 
                 var importResult = await _employeeService.ImportEmployeesFromExcel(result.ValidData);
@@ -227,13 +243,17 @@ namespace HRMS.Controllers
         [Authorize(Roles = "HR")]
         public async Task<IActionResult> ApproveProfileUpdate(int userId)
         {
-            var adminIdClaim = User.FindFirst("UserId")?.Value;
-            if (string.IsNullOrEmpty(adminIdClaim) || !int.TryParse(adminIdClaim, out int adminId))
+            var accountIdClaim = User.FindFirst("AccountId")?.Value;
+
+            if (string.IsNullOrEmpty(accountIdClaim) ||
+                !int.TryParse(accountIdClaim, out int reviewerAccountId))
             {
                 return RedirectToAction("Login", "Auth");
             }
 
-            var success = await _employeeService.ApproveProfileUpdateAsync(userId, adminId);
+            var success = await _employeeService.ApproveProfileUpdateAsync(
+                userId,
+                reviewerAccountId);
 
             return RedirectToAction("EmployeeDirectory");
         }

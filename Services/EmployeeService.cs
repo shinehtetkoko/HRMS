@@ -24,13 +24,14 @@ namespace HRMS.Services
         private readonly AppDbContext _context;
         private readonly IEmailService _emailService;
         private readonly IWebHostEnvironment _env;
+        private readonly IAuditLogService _auditLogService;
 
-
-        public EmployeeService(AppDbContext context, IWebHostEnvironment env, IEmailService emailService)
+        public EmployeeService(AppDbContext context, IWebHostEnvironment env, IEmailService emailService, IAuditLogService auditLogService)
         {
             _context = context;
             _env = env;
             _emailService = emailService;
+            _auditLogService = auditLogService;
         }
 
         #region User Registration Logic
@@ -39,7 +40,7 @@ namespace HRMS.Services
         /// </summary>
         /// <param name="model">The registration payload details containing personal and account settings.</param>
         /// <returns>A tuple indicating success status and a feedback response message.</returns>
-        public async Task<(bool Success, string Message)> RegisterNewUserAccountAsync(UserRegisterViewModel model)
+        public async Task<(bool Success, string Message)> RegisterNewUserAccountAsync(UserRegisterViewModel model, int currentAdminId)
         {
             if (!Regex.IsMatch(model.User_Name, @"^[a-zA-Z\s]+$"))
             {
@@ -85,7 +86,7 @@ namespace HRMS.Services
                 };
 
                 _context.Set<User>().Add(newUser);
-                await _context.SaveChangesAsync(); 
+                await _context.SaveChangesAsync();
 
                 var userAccount = new UserAccount
                 {
@@ -101,7 +102,7 @@ namespace HRMS.Services
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
-
+                await _auditLogService.AddLogAsync(currentAdminId, userAccount, "Employee Management", "Created New User");
                 await _emailService.SendOneTimePasswordAsync(userAccount.Email, newUser.User_Name, oneTimePassword);
 
                 return (true, "Account created successfully! An automated one-time password has been sent to the registered email.");
@@ -111,10 +112,11 @@ namespace HRMS.Services
                 await transaction.RollbackAsync();
 
                 string detailedError = ex.InnerException != null ? ex.InnerException.Message : ex.Message;
- 
+
                 return (false, $"Database Error: {detailedError}");
             }
         }
+
         #endregion
 
         #region Directory Inquiry Lists
@@ -143,7 +145,7 @@ namespace HRMS.Services
                 .Select(u => new HRDirectoryViewModel
                 {
                     User_Id = u.User_Id,
-                    HR_Id = $"HR-{u.User_Id:D2}",
+                    HR_Id = $"HR{u.User_Id:D3}",
                     HR_Name = u.User_Name,
                     Email = _context.Set<UserAccount>().Where(ua => ua.User_Id == u.User_Id).Select(ua => ua.Email).FirstOrDefault() ?? "N/A"
                 }).ToListAsync();
@@ -200,11 +202,17 @@ namespace HRMS.Services
 
             var resignation = await _context.Set<Resignation>()
                 .FirstOrDefaultAsync(r => r.User_Id == userId);
+            
+            string generatedEmpId = $"EMP{user.User_Id:D3}";
+            if (user.Department?.DepartmentName?.Equals("HR", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                generatedEmpId = $"HR{user.User_Id:D3}";
+            }
 
             return new HRUpdateViewModel
             {
                 User_Id = user.User_Id,
-                Emp_Id = $"EMP-{user.User_Id:D3}",
+                Emp_Id = generatedEmpId,
                 User_Name = user.User_Name,
                 Gender = user.Gender,
                 Dob = user.Dob,
@@ -279,11 +287,12 @@ namespace HRMS.Services
 
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
+                await _auditLogService.AddLogAsync(currentAdminId, user, "Employee Management", "Updated Employee Details");
                 return true;
             }
             catch (Exception ex)
             {
-                await transaction.RollbackAsync();              
+                await transaction.RollbackAsync();
                 return false;
             }
         }
@@ -293,7 +302,7 @@ namespace HRMS.Services
         /// </summary>
         /// <param name="model">The view model containing updated data.</param>
         /// <returns>True if the transaction successfully commits ; otherwise, false.</returns>
-        public async Task<bool> UpdateEmployeeAsync(HRUpdateViewModel model)
+        public async Task<bool> UpdateEmployeeAsync(HRUpdateViewModel model, int currentAdminId)
         {
             using var transaction = await _context.Database.BeginTransactionAsync();
             try
@@ -317,7 +326,7 @@ namespace HRMS.Services
                         }
                         else if (dept.DeptHeadUserId == user.User_Id)
                         {
-                            dept.DeptHeadUserId = null; 
+                            dept.DeptHeadUserId = null;
                         }
                         dept.updated_at = DateTime.UtcNow;
                     }
@@ -326,6 +335,7 @@ namespace HRMS.Services
 
                 await _context.Entry(user).Reference(u => u.Department).LoadAsync();
                 await transaction.CommitAsync();
+                await _auditLogService.AddLogAsync(currentAdminId, user, "Employee Management", "Updated Employee Details");
                 return true;
             }
             catch (Exception ex)
@@ -346,8 +356,8 @@ namespace HRMS.Services
         public async Task<ProfileViewModel> GetProfileDataAsync(int accountId)
         {
             var userAccount = await _context.UserAccounts
-                                    .Include(ua => ua.User) 
-                                    .ThenInclude(u => u.Department) 
+                                    .Include(ua => ua.User)
+                                    .ThenInclude(u => u.Department)
                                     .FirstOrDefaultAsync(ua => ua.Account_Id == accountId);
 
             if (userAccount == null || userAccount.User == null)
@@ -464,7 +474,7 @@ namespace HRMS.Services
         public async Task<IEnumerable<string>> GetDepartmentNamesAsync()
         {
             return await _context.Departments
-                                 .Where(d => d.DepartmentName != "HR") 
+                                 .Where(d => d.DepartmentName != "HR")
                                  .Select(d => d.DepartmentName)
                                  .Distinct()
                                  .ToListAsync();
@@ -486,7 +496,7 @@ namespace HRMS.Services
         public async Task<List<string>> GetAllPositionsAsync()
         {
             var positions = Enum.GetNames(typeof(Position))
-                        .ToList() 
+                        .ToList()
                         .Where(p => p != "HR")
                         .ToList();
 
@@ -518,7 +528,7 @@ namespace HRMS.Services
 
             if (!string.IsNullOrEmpty(department) && department != "All")
             {
-                query = query.Where(u => u.Department != null && u.Department.DepartmentName == department);
+                query = query.Where(u => u.Department != null && u.Department.DepartmentName.Trim() == department.Trim());
             }
 
             int totalRecords = await query.CountAsync();
@@ -625,13 +635,6 @@ namespace HRMS.Services
             var validList = new List<EmployeeImportDtoViewModel>();
             var errorRows = new List<EmployeeImportDtoViewModel>();
 
-            var extension = Path.GetExtension(file.FileName).ToLower();
-            if (extension != ".xlsx" && extension != ".xls")
-            {
-                errorRows.Add(new EmployeeImportDtoViewModel { ErrorMessage = "Invalid file type. Please upload an Excel file." });
-                return (validList, errorRows);
-            }
-
             if (file == null || file.Length == 0)
             {
                 errorRows.Add(new EmployeeImportDtoViewModel { ErrorMessage = "The uploaded file is empty." });
@@ -719,18 +722,27 @@ namespace HRMS.Services
                             }
                         }
 
-                        string genderValue = worksheet.Cells[row, 3].Value?.ToString();
-                        string marriedValue = worksheet.Cells[row, 6].Value?.ToString();
+                        string genderRaw = worksheet.Cells[row, 3].Value?.ToString().Trim().ToLower();
+                        int genderValue = 0;
+                        if (genderRaw == "male") genderValue = 1;
+                        else if (genderRaw == "female") genderValue = 2;
+
+                        string marriedRaw = worksheet.Cells[row, 6].Value?.ToString().Trim().ToLower() ?? "";
+                        int marriedValue = 0;
+                        if (marriedRaw == "married" || marriedRaw == "1" || marriedRaw == "true")
+                        {
+                            marriedValue = 1;
+                        }
 
                         var dto = new EmployeeImportDtoViewModel
                         {
                             RowNumber = row,
                             User_Name = worksheet.Cells[row, 1].Value?.ToString(),
                             Department_Name = worksheet.Cells[row, 2].Value?.ToString(),
-                            Gender = int.TryParse(worksheet.Cells[row, 3].Value?.ToString(), out int g) ? g : 0,
+                            Gender = genderValue,
                             Nrc = worksheet.Cells[row, 4].Value?.ToString(),
                             Dob = DateTime.TryParse(worksheet.Cells[row, 5].Value?.ToString(), out DateTime d) ? d : DateTime.MinValue,
-                            Married_Status = int.TryParse(worksheet.Cells[row, 6].Value?.ToString(), out int s) ? s : 0,
+                            Married_Status = marriedValue,
                             Position = pos,
                             Hired_Date = DateTime.TryParse(worksheet.Cells[row, 8].Value?.ToString(), out DateTime h) ? h : DateTime.MinValue,
                             Qualification = worksheet.Cells[row, 9].Value?.ToString(),
@@ -921,7 +933,7 @@ namespace HRMS.Services
                 worksheet.Cells[1, 1].Value = "Row Number";
                 worksheet.Cells[1, 2].Value = "Error Message";
                 var sortedErrors = errors.OrderBy(e => e.RowNumber).ToList();
-                
+
                 for (int i = 0; i < consolidatedErrors.Count; i++)
                 {
                     worksheet.Cells[i + 2, 1].Value = consolidatedErrors[i].RowNumber;
@@ -941,6 +953,7 @@ namespace HRMS.Services
         /// <param name="accountId">The ID of the user account whose profile is being updated.</param>
         /// <param name="reviewedByUserId">The ID of the HR manager reviewing the request.</param>
         /// <returns>True if updates were successfully applied.</returns>
+
         public async Task<bool> ApproveProfileUpdateAsync(int accountId, int reviewedByUserId)
         {
             var userAccount = await _context.UserAccounts
@@ -975,6 +988,12 @@ namespace HRMS.Services
                 req.ReviewedByUserId = reviewedByUserId;
                 req.ReviewedAt = DateTime.UtcNow;
             }
+            await _auditLogService.AddLogAsync(
+                performedById: reviewedByUserId,
+                entity: user,
+                module: "Employee Profile",
+                action: "Approved Profile Update"
+            );
 
             await _context.SaveChangesAsync();
             return true;

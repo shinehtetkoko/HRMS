@@ -13,6 +13,8 @@ namespace HRMS.Models
         /// </summary>
         public int LeaveRequestId { get; set; }
 
+        public string? Remark { get; set; }
+
         /// <summary>
         /// Gets or sets the user ID.
         /// </summary>

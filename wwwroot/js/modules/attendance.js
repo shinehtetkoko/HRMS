@@ -228,7 +228,8 @@ function initPaginationSystem() {
         prevItem.innerHTML = '';
         const prevBtn = document.createElement('button');
         prevBtn.type = "button";
-        prevBtn.className = "btn btn-sm btn-pagination previous-btn px-3 py-1";
+        prevBtn.className = "btn btn-sm btn-pagination previous-btn py-2";
+        prevBtn.style.width = "80px";
         prevBtn.innerText = "Previous";
         prevBtn.onclick = () => handlePreviousAndNext('prev', totalPages);
         prevItem.appendChild(prevBtn);
@@ -243,10 +244,10 @@ function initPaginationSystem() {
 
             if (totalRecords === 0) {
                 
-                btn.className = "btn btn-sm btn-pagination px-3 py-1 fw-medium btn-primary-active";
+                btn.className = "btn btn-sm btn-pagination px-2 py-1 fw-medium btn-primary-active";
                 btn.disabled = true;
             } else {
-                btn.className = `btn btn-sm btn-pagination px-3 py-1 fw-medium ${i === attendanceCurrentPage ? 'btn-primary-active' : 'inactive'}`;
+                btn.className = `btn btn-sm btn-pagination px-2 py-1 fw-medium ${i === attendanceCurrentPage ? 'btn-primary-active' : 'inactive'}`;
             }
             btn.innerText = i;
 
@@ -268,7 +269,7 @@ function initPaginationSystem() {
         nextItem.innerHTML = '';
         const nextBtn = document.createElement('button');
         nextBtn.type = "button";
-        nextBtn.className = "btn btn-sm btn-pagination next-btn px-3 py-1";
+        nextBtn.className = "btn btn-sm btn-pagination next-btn py-2";
         nextBtn.innerText = "Next";
         nextBtn.onclick = () => handlePreviousAndNext('next', totalPages);
         nextItem.appendChild(nextBtn);
@@ -317,10 +318,10 @@ function renderTableRowsOnly() {
             if (btn) {
                 if (pageNum === attendanceCurrentPage) {
                     li.classList.add('active');
-                    btn.className = "btn btn-sm btn-pagination px-3 py-1 fw-medium btn-primary-active";
+                    btn.className = "btn btn-sm btn-pagination px-2 py-1 fw-medium btn-primary-active";
                 } else {
                     li.classList.remove('active');
-                    btn.className = "btn btn-sm btn-pagination px-3 py-1 fw-medium inactive";
+                    btn.className = "btn btn-sm btn-pagination px-2 py-1 fw-medium inactive";
                 }
             }
         });
@@ -487,8 +488,42 @@ function resetRecordsFilter() {
  */
 document.addEventListener("DOMContentLoaded", function () {
     const exportBtn = document.getElementById("exportExcelBtn");
+    const deptSelect = document.getElementById("deptSelect");
+
+    if (deptSelect) {
+        deptSelect.addEventListener("change", function () {
+            const employeeSelect = document.getElementById("employeeSelect");
+            if (employeeSelect) {
+                employeeSelect.value = "Select Employee";
+            }
+            filterRecords();
+        });
+    }
+
+    const tableBody = document.querySelector("table tbody");
+    const hasNoRecords = tableBody && tableBody.textContent.includes("No attendance records found.");
+
     if (exportBtn) {
-        exportBtn.addEventListener("click", function () {
+        if (hasNoRecords) {
+            exportBtn.setAttribute("disabled", "disabled");
+            exportBtn.style.opacity = "0.35";
+            exportBtn.style.backgroundColor = "#f3f4f6";
+            exportBtn.style.color = "#9ca3af";
+            exportBtn.style.borderColor = "#e5e7eb";
+            exportBtn.style.cursor = "not-allowed";
+            exportBtn.style.pointerEvents = "none";
+
+            const icon = exportBtn.querySelector("i");
+            if (icon) {
+                icon.style.color = "#9ca3af";
+            }
+        }
+
+        exportBtn.addEventListener("click", function (event) {
+            if (hasNoRecords || exportBtn.hasAttribute("disabled")) {
+                event.preventDefault();
+                return false;
+            }
             window.location.href = `/Attendance/ExportToExcel?${getFilterQueryString()}`;
         });
     }
