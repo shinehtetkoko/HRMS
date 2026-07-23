@@ -49,11 +49,9 @@ document.addEventListener("DOMContentLoaded", function () {
             e.preventDefault();
             const status = $("statusSelect")?.value || "Active";
             const dept = $("deptSelect")?.value || "All";
-            window.location.href = `/Admin/EmployeeDirectory?status=${status}&department=${dept}&page=1`;
+            window.location.href = `/Admin/EmployeeDirectory?status=${encodeURIComponent(status)}&department=${encodeURIComponent(dept)}&page=1`;
         });
     }
-
-
 
     const resetBtn = document.querySelector(".reset-btn");
     if (resetBtn) {
@@ -323,15 +321,6 @@ function initMasks() {
             inputEl.setSelectionRange(savedCursor, savedCursor);
         }, 0);
     });
-
-    if ($('#regNrc').length) {
-        $('#regNrc').mask('00/AAAAAA(N)000000', {
-            translation: {
-                'A': { pattern: /[A-Za-z]/ },
-                '0': { pattern: /[0-9]/ }
-            }
-        });
-    }
 }
 
 /**
@@ -351,11 +340,6 @@ function setupEventListeners() {
         var regPhone = $('#regPhone');
         if (regPhone.length && typeof regPhone.cleanVal === "function") {
             regPhone.val(regPhone.cleanVal());
-        }
-
-        var regNrc = $('#regNrc');
-        if (regNrc.length && typeof regNrc.cleanVal === "function") {
-            regNrc.val(regNrc.cleanVal());
         }
     });
 }

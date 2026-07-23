@@ -98,6 +98,8 @@ document.addEventListener("DOMContentLoaded", function () {
             const EMPLOYEE_ROLE_ID = wrapper ? parseInt(wrapper.dataset.employeeRole) : 3; 
 
             const isEmployee = currentRoleId === EMPLOYEE_ROLE_ID;
+            const rawPhoneInput = document.getElementById("regPhone").value;
+            const cleanedPhone = rawPhoneInput ? rawPhoneInput.replace(/[^0-9]/g, '') : "";
 
             const requestData = {
                 User_Name: document.getElementById("regName").value,
@@ -109,7 +111,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 Position: document.getElementById("regPosition").value,
                 Hired_Date: document.getElementById("regHiredDate").value,
                 Qualification: document.getElementById("regQualification").value,
-                User_Ph_No: document.getElementById("regPhone").value,
+                User_Ph_No: cleanedPhone,
                 Address: document.getElementById("regAddress").value,
                 Email: document.getElementById("regEmail").value,
                 Role_Id: currentRoleId
