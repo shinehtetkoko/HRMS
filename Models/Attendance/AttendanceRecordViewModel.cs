@@ -6,6 +6,7 @@ namespace HRMS.Models
     public class AttendanceRecordViewModel
     {
         public string UserRole { get; set; } = string.Empty;
+        public bool IsDepartmentHead { get; set; }
         public int SelectedMonth { get; set; } = DateTime.Now.Month;
         public string DisplayMonthName { get; set; } = DateTime.Now.ToString("MMMM");
         public int SelectedYear { get; set; } = DateTime.Now.Year;
@@ -22,5 +23,5 @@ namespace HRMS.Models
         public int PageSize { get; set; } = 10;
     }
 
-    
+
 }

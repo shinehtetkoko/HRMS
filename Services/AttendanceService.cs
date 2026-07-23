@@ -170,7 +170,7 @@ namespace HRMS.Services
         /// Retrieves filtered, role-based, and paginated attendance records along with department and employee lists for lookup dropdowns.
         /// HR can view all employees including DeptHeads. DeptHead cannot view their own records, only their department's employees.
         /// </summary>
-        public async Task<AttendanceRecordViewModel> GetAttendanceRecordsAsync(int? month, int? year, string? dept, string? employee, int page, int pageSize, string userRole, string userDeptName, string currentUsername)
+        public async Task<AttendanceRecordViewModel> GetAttendanceRecordsAsync(int? month, int? year, string? dept, string? employee, int page, int pageSize, string userRole, string userDeptName, string currentUsername, bool isDeptHead)
         {
             int searchMonth = month ?? DateTime.Now.Month;
             int searchYear = year ?? DateTime.Now.Year;
@@ -187,7 +187,7 @@ namespace HRMS.Services
 
             if (userRole == "DeptHead")
             {
-                
+
                 if (!string.IsNullOrEmpty(userDeptName))
                 {
                     query = query.Where(a => a.User != null && a.User.Department != null && a.User.Department.DepartmentName == userDeptName);
@@ -221,51 +221,44 @@ namespace HRMS.Services
                 query = query.Where(a => a.User != null && a.User.User_Name == employee);
             }
 
-            var allDepartments = await _context.Set<Attendance>()
-                .Include(a => a.User)
-                .ThenInclude(u => u.Department)
-                .Where(a => a.User != null && a.User.Department != null)
-                .Select(a => a.User.Department.DepartmentName)
-                .Distinct()
-                .OrderBy(d => d)
-                .ToListAsync() ?? new List<string>();
-            
-            var allEmployeesQuery = _context.Set<Attendance>().Include(a => a.User).ThenInclude(u => u.Department).AsQueryable();
+
+            var allDepartments = await _context.Set<Department>()
+            .Where(d => d.DepartmentName != "HR")
+            .Select(d => d.DepartmentName)
+            .Distinct()
+           .OrderBy(d => d)
+            .ToListAsync() ?? new List<string>();
+
+            var allEmployeesQuery = _context.Set<User>().Include(u => u.Department).AsQueryable();
 
             if (userRole == "DeptHead")
             {
                 if (!string.IsNullOrEmpty(userDeptName))
                 {
-                    allEmployeesQuery = allEmployeesQuery.Where(a => a.User != null && a.User.Department != null && a.User.Department.DepartmentName == userDeptName);
+                    allEmployeesQuery = allEmployeesQuery.Where(u => u.Department != null && u.Department.DepartmentName == userDeptName);
                 }
-
                 if (!string.IsNullOrEmpty(currentUsername))
                 {
                     string lowerUsername = currentUsername.ToLower();
-                    allEmployeesQuery = allEmployeesQuery.Where(a => a.User != null && a.User.User_Name.ToLower() != lowerUsername);
-                }
-            }
-            else if (userRole == "HR")
-            {
-                if (!string.IsNullOrEmpty(dept) && dept != "Select Department")
-                {
-                    allEmployeesQuery = allEmployeesQuery.Where(a => a.User != null && a.User.Department != null && a.User.Department.DepartmentName == dept);
+                    allEmployeesQuery = allEmployeesQuery.Where(u => u.User_Name.ToLower() != lowerUsername);
                 }
             }
             else
             {
                 if (!string.IsNullOrEmpty(dept) && dept != "Select Department")
                 {
-                    allEmployeesQuery = allEmployeesQuery.Where(a => a.User != null && a.User.Department != null && a.User.Department.DepartmentName == dept);
+                    allEmployeesQuery = allEmployeesQuery.Where(u => u.Department != null && u.Department.DepartmentName == dept);
                 }
+
             }
 
+
             var allEmployees = await allEmployeesQuery
-                .Where(a => a.User != null)
-                .Select(a => a.User.User_Name)
+                .Select(u => u.User_Name)
                 .Distinct()
                 .OrderBy(e => e)
                 .ToListAsync() ?? new List<string>();
+
 
             if (!string.IsNullOrEmpty(employee) && employee != "Select Employee" && !allEmployees.Contains(employee))
             {
@@ -287,6 +280,7 @@ namespace HRMS.Services
             return new AttendanceRecordViewModel
             {
                 UserRole = userRole,
+                IsDepartmentHead = isDeptHead,
                 SelectedMonth = searchMonth,
                 DisplayMonthName = monthText,
                 SelectedYear = searchYear,
@@ -315,7 +309,7 @@ namespace HRMS.Services
         /// <returns>A binary byte array block representing the formatted OpenXML spreadsheet contents ready for file downloads.</returns>
         public async Task<byte[]> ExportAttendanceRecordsAsync(int? month, int? year, string? dept, string? employee, string userRole, string userDeptName, string currentUsername)
         {
-           
+
             int searchMonth = (month.HasValue && month.Value > 0) ? month.Value : DateTime.UtcNow.Month;
             int searchYear = (year.HasValue && year.Value > 0) ? year.Value : DateTime.UtcNow.Year;
 
@@ -324,7 +318,7 @@ namespace HRMS.Services
                 .ThenInclude(u => u!.Department)
                 .AsQueryable();
 
-           
+
             query = query.Where(a => a.Attendance_Date.Month == searchMonth && a.Attendance_Date.Year == searchYear);
 
             if (userRole == "DeptHead")
@@ -355,7 +349,7 @@ namespace HRMS.Services
             {
                 var worksheet = workbook.Worksheets.Add("Attendance Records");
 
-                
+
                 worksheet.Cell(1, 1).Value = "Employee ID";
                 worksheet.Cell(1, 2).Value = "Employee Name";
                 worksheet.Cell(1, 3).Value = "Department";
@@ -379,11 +373,11 @@ namespace HRMS.Services
 
                     var checkIn = item.Check_In.ToString("hh:mm tt");
                     var checkOut = item.Check_Out.HasValue ? item.Check_Out.Value.ToString("hh:mm tt") : "-";
-               
+
                     var hours = "0h 00m";
                     if (item.total_work_hours.HasValue)
                     {
-                       
+
                         hours = $"{item.total_work_hours.Value} hrs";
                     }
                     else if (item.Check_Out.HasValue)

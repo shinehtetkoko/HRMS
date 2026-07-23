@@ -142,8 +142,7 @@ namespace HRMS.Controllers
 
         /// <summary>
         /// Retrieves and displays paginated attendance records based on user roles and filters.
-        /// HR views everyone, DeptHead views only their department's employees (excluding self).
-        /// </summary>
+        /// </summary> 
         public async Task<IActionResult> AttendanceRecord(int? month, int? year, string? dept, string? employee, int page = 1)
         {
             int pageSize = 10;
@@ -151,6 +150,7 @@ namespace HRMS.Controllers
             string currentUsername = User.Identity?.Name ?? "";
             string userRole = "Employee";
             string userDeptName = "";
+            bool isDeptHead = false;
 
             if (!string.IsNullOrEmpty(currentUsername))
             {
@@ -161,8 +161,11 @@ namespace HRMS.Controllers
                 if (dbUser != null)
                 {
                     userDeptName = dbUser.Department?.DepartmentName ?? "";
-            
-                    if (User.IsInRole("DeptHead") || User.IsInRole("Dept Head") || currentUsername.ToLower().Contains("testemployee") || currentUsername.ToLower() == "poeshweyee")
+
+                    isDeptHead = await _context.Set<Department>()
+                .AnyAsync(d => d.DepartmentName == userDeptName && d.DeptHeadUserId == dbUser.User_Id);
+
+                    if (isDeptHead)
                     {
                         userRole = "DeptHead";
                         dept = userDeptName;
@@ -175,25 +178,57 @@ namespace HRMS.Controllers
                     else if (User.IsInRole("HR") || currentUsername.ToLower() == "hr" || currentUsername.ToLower() == "ywl")
                     {
                         userRole = "HR";
-                       
-                        if (string.IsNullOrEmpty(dept) || dept == "Select Department")
-                        {
-                            dept = "Finance";
-                        }
 
-                        if (string.IsNullOrEmpty(employee) || employee == "Select Employee")
+                        if ((string.IsNullOrEmpty(dept) || dept == "Select Department") &&
+                            (string.IsNullOrEmpty(employee) || employee == "Select Employee"))
                         {
                             employee = "TestEmployeeOne";
+
+                            var firstEmpUser = await _context.Set<User>()
+                                .Include(u => u.Department)
+                                .FirstOrDefaultAsync(u => u.User_Name.ToLower() == employee.ToLower());
+
+                            if (firstEmpUser != null && firstEmpUser.Department != null)
+                            {
+                                dept = firstEmpUser.Department.DepartmentName;
+                            }
+                        }
+
+                        else if (!string.IsNullOrEmpty(dept) && dept != "Select Department" &&
+                                 (string.IsNullOrEmpty(employee) || employee == "Select Employee"))
+                        {
+
+                            var nextEmpInDept = await _context.Set<User>()
+                                .Include(u => u.Department)
+                                .Where(u => u.Department != null && u.Department.DepartmentName == dept)
+                                .OrderBy(u => u.User_Name)
+                                .FirstOrDefaultAsync();
+
+                            if (nextEmpInDept != null)
+                            {
+                                employee = nextEmpInDept.User_Name;
+                            }
+                        }
+                        else
+                        {
+
+                            if (dept == "Select Department") dept = null;
+                            if (employee == "Select Employee") employee = null;
                         }
                     }
                 }
             }
 
-            var model = await _attendanceService.GetAttendanceRecordsAsync(month, year, dept, employee, page, pageSize, userRole, userDeptName, currentUsername);
+            var model = await _attendanceService.GetAttendanceRecordsAsync(month, year, dept, employee, page, pageSize, userRole, userDeptName, currentUsername, isDeptHead);
 
             if (model != null)
             {
                 model.UserRole = userRole;
+                model.IsDepartmentHead = isDeptHead;
+
+                if (string.IsNullOrEmpty(model.SelectedDept)) model.SelectedDept = "Select Department";
+                if (string.IsNullOrEmpty(model.SelectedEmployee)) model.SelectedEmployee = "Select Employee";
+
                 ViewBag.IsExportDisabled = (model.Attendances == null || !model.Attendances.Any());
             }
 
@@ -228,7 +263,7 @@ namespace HRMS.Controllers
                     else if (User.IsInRole("HR") || currentUsername.ToLower() == "hr" || currentUsername.ToLower() == "ywl")
                     {
                         userRole = "HR";
-                
+
                         if (string.IsNullOrEmpty(dept) || dept == "Select Department")
                         {
                             dept = "Finance";

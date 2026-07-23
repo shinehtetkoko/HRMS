@@ -11,19 +11,11 @@ using System.Threading.Tasks;
 
 namespace HRMS.Controllers
 {
-    /// <summary>
-    /// Manages organizational team structures, profile retrievals, and administrative employee data updates.
-    /// </summary>
     public class TeamController : Controller
     {
         private readonly ITeamService _teamService;
         private readonly AppDbContext _context;
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="TeamController"/> class with tracking context dependencies.
-        /// </summary>
-        /// <param name="teamService">The service layer handle utilized for team structural operations.</param>
-        /// <param name="context">The database context instance used for data query executions.</param>
         public TeamController(ITeamService teamService, AppDbContext context)
         {
             _teamService = teamService;
@@ -40,13 +32,13 @@ namespace HRMS.Controllers
         [HttpGet]
         public async Task<IActionResult> MyTeam(string status = "All", int page = 1)
         {
-          
+
             var currentUserName = User.Identity?.Name;
             string userDepartment = null;
 
             if (!string.IsNullOrEmpty(currentUserName))
             {
-               
+
                 var currentUser = await _context.Users
                     .Include(u => u.Department)
                     .FirstOrDefaultAsync(u => u.User_Name.Trim().ToLower() == currentUserName.Trim().ToLower());
