@@ -386,7 +386,7 @@ function renderTable(items) {
         const start = new Date(item.startDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit' });
         const end = new Date(item.endDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
         let actionButtons = `
-            <label class="text-primary fw-medium" style="cursor: pointer;" onclick="openLeaveModal('view', '${item.leaveRequestId}', '${item.employeeId}', '${item.employeeName}', '${item.leaveType}', '${item.startDate}', '${item.endDate}', '${item.totalDays}', '${item.reason}', '${item.attachment || ''}')">  View</label>`;
+            <label class="text-primary fw-medium" style="cursor: pointer;" onclick="openLeaveModal('view', '${item.leaveRequestId}', '${item.employeeId}', '${item.employeeName}', '${item.leaveType}', '${item.startDate}', '${item.endDate}', '${item.totalDays}', '${item.reason}', '${item.attachment || ''}','${item.remark || ""}')"> View</label>`;
         if (item.status === 'Pending') {
             actionButtons += `
                 <span class="text-black-50 mx-2">|</span>
@@ -599,7 +599,8 @@ function validateLeaveForm() {
  * @param {string|null} attachment - Attachment file name.
  * @returns {void}
  */
-function openLeaveModal(mode, id, empId, empName, leaveType, startDate, endDate, totalDays, reason, attachment) {
+function openLeaveModal(mode, id, empId, empName, leaveType, startDate, endDate, totalDays, reason, attachment, remark) {
+    console.log("Passed Remark Value:", remark);
     var myModal = new bootstrap.Modal(document.getElementById('leaveDetailsModal'));
     const modalLabel = document.getElementById('leaveDetailsModalLabel');
     const modalSubTitle = document.getElementById('modalSubTitle');
@@ -622,6 +623,20 @@ function openLeaveModal(mode, id, empId, empName, leaveType, startDate, endDate,
         document.getElementById("modalReason").value = reason;
         document.getElementById("modalTotalDays").value = totalDays;
         document.getElementById("modalReason").readOnly = (mode !== 'update');
+        const remarkRow = document.getElementById("remarkRow");
+        const remarkInput = document.getElementById("modalRemark");
+        const cleanRemark = (remark === null || remark === undefined || remark === "" || remark === "null") ? "" : remark;
+
+        if (mode === "view") {
+            if (cleanRemark) {
+                remarkRow.style.display = "flex";
+                remarkInput.value = cleanRemark;
+            } else {
+                remarkRow.style.display = "none";
+            }
+        } else {
+            remarkRow.style.display = "none";
+        }
         const leaveTypeSelect = document.getElementById("modalLeaveType");
         if (leaveTypeSelect) {
             leaveTypeSelect.disabled = (mode !== 'update');
@@ -821,6 +836,8 @@ function resetLeaveDetailsModal() {
     if (attachmentFile) {
         attachmentFile.value = "";
     }
+    document.getElementById("remarkRow").style.display = "none";
+    document.getElementById("modalRemark").value = "";
 }
 
 /**

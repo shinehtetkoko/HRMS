@@ -93,10 +93,8 @@
                 <button id="resetBtn" class="btn btn-secondary px-4 py-2 text-sm fw-medium shadow-sm reset-btn">Reset</button>
             </div>
         </div>
-        <div class="mt-4  p-2 px-3 border border-primary-subtle rounded-3 d-flex justify-content-between align-items-center" style="background-color: #eef6ff !important;">
-            <span class="text-primary small" id="dataContainer" data-default-month="@ViewBag.SelectedMonth">
-                Showing leave history for <strong id="resultText" class="text-primary"></strong>
-            </span>
+        <div class="alert custom-alert-banner border mt-4 mb-0 d-flex align-items-center rounded-3 p-2 px-3 fs-13">
+            <span id="dataContainer" data-default-month="@ViewBag.SelectedMonth">Showing attendance history for <strong id="resultText" class="px-1 fw-bold"></strong></span>
         </div>
     </div>
     <div class="bg-white border rounded-2 shadow-sm overflow-hidden">
@@ -123,51 +121,51 @@
                             <td class="py-3 ">@item.DepartmentName</td>
                             <td class="py-3 ">@item.LeaveType</td>
                             <td class="py-3 " style="white-space: nowrap;">@item.StartDate.ToString("MMM dd") - @item.EndDate.ToString("MMM dd")</td>
-                            <td class="py-3 ">@item.TotalDays</td>
-                            <td class="py-3">
-                                @{
-                                    string badgeClass = item.Status switch
-                                    {
-                                        "Pending" => "badge-pending-bright",
-                                        "Approved" => "badge-approved-bright",
-                                        "Rejected" => "badge-rejected-bright",
-                                        _ => "bg-secondary-subtle text-secondary"
-                                    };
-                                }
-                                <span class="custom-badge @badgeClass">
-                                    @item.Status
-                                </span>
-                            </td>
-                            <td class="py-3 px-4">
-                                <div class="d-flex align-items-center text-nowrap">
-                                    <label class="text-primary fw-medium leave-action-btn" style="cursor: pointer;" onclick="openLeaveModal('view','@item.LeaveRequestId', '@item.EmployeeId', '@item.EmployeeName','@item.LeaveType', '@item.StartDate.ToString("yyyy-MM-dd")',  '@item.EndDate.ToString("yyyy-MM-dd")', '@item.TotalDays', '@item.Reason', '@(item.Attachment ?? "")')">View  </label>
-                                    @if (item.Status == "Pending")
-                                    {
-                                        <span class="text-black-50 mx-2">|</span>
-                                        <label class="text-primary fw-medium" style="cursor: pointer;" onclick="openLeaveModal('update',  '@item.LeaveRequestId', '@item.EmployeeId', '@item.EndDate.ToString("yyyy-MM-dd")','@item.TotalDays','@item.Reason','@(item.Attachment ?? "")') ">Update  </label>
-                                        <span class="text-black-50 mx-2">|</span>
-                                        <label class="text-danger fw-medium" style="cursor: pointer;" onclick="confirmDeleteRow(this, '@item.LeaveRequestId')">Delete</label>
+                            <td class="py-3 ">@item.TotalDays
+                                <td class="py-3">
+                                    @{
+                                        string badgeClass = item.Status switch
+                                        {
+                                            "Pending" => "badge-pending-bright",
+                                            "Approved" => "badge-approved-bright",
+                                            "Rejected" => "badge-rejected-bright",
+                                            _ => "bg-secondary-subtle text-secondary"
+                                        };
                                     }
-                                </div>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-        <div class="card-footer bg-light p-3 d-flex justify-content-between align-items-center border-top">
-            <span id="resultTextnew" class="text-muted small"></span>
-            <nav>
-                <ul class="pagination pagination-sm mb-0" id="paginationControls">
-                </ul>
-            </nav>
+                                    <span class="custom-badge @badgeClass">
+                                        @item.Status
+                                    </span>
+                                </td>
+                                <td class="py-3 px-4">
+                                    <div class="d-flex align-items-center text-nowrap">
+                                        <label class="text-primary fw-medium leave-action-btn" style="cursor: pointer;" onclick="openLeaveModal('view','@item.LeaveRequestId', '@item.EmployeeId', '@item.EmployeeName','@item.LeaveType', '@item.StartDate.ToString("yyyy-MM-dd")',  '@item.EndDate.ToString("yyyy-MM-dd")', '@item.TotalDays', '@item.Reason', '@(item.Attachment ?? "")','@(item.Remark ?? "")')">View  </label>
+                                        @if (item.Status == "Pending")
+                                        {
+                                            <span class="text-black-50 mx-2">|</span>
+                                            <label class="text-primary fw-medium" style="cursor: pointer;" onclick="openLeaveModal('update',  '@item.LeaveRequestId', '@item.EmployeeId', '@item.EndDate.ToString("yyyy-MM-dd")','@item.TotalDays','@item.Reason','@(item.Attachment ?? "")') ">Update  </label>
+                                            <span class="text-black-50 mx-2">|</span>
+                                            <label class="text-danger fw-medium" style="cursor: pointer;" onclick="confirmDeleteRow(this, '@item.LeaveRequestId')">Delete</label>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer bg-light p-3 px-4 d-flex justify-content-between align-items-center border-top">
+                <span id="resultTextnew" class="text-muted small"></span>
+                <nav>
+                    <ul class="pagination pagination-sm mb-0" id="paginationControls">
+                    </ul>
+                </nav>
+            </div>
         </div>
     </div>
-</div>
-@await Html.PartialAsync("_LeaveModals")
-@section Scripts {
-    <script src="~/js/modules/leave-history.js" defer></script>
-}
+    @await Html.PartialAsync("_LeaveModals")
+    @section Scripts {
+        <script src="~/js/modules/leave-history.js" defer></script>
+    }
 
 
 

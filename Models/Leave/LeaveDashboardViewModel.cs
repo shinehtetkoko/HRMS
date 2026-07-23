@@ -43,5 +43,7 @@
 
         /// <summary> Gets or sets the unique identifier for the employee. </summary>
         public int EmployeeId { get; set; }
+
+        public string? Remark { get; set; }
     }
 }

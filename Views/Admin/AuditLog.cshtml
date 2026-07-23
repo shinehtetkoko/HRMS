@@ -14,31 +14,22 @@
 <div class="p-4 w-100">
     <div class="d-flex align-items-center justify-content-between mb-4">
         <h1 class="fs-4 fw-bold m-0">Audit Logs</h1>
-
-        
     </div>
     <form method="get" action="@Url.Action("AuditLog", "Admin")">
         <div class="bg-white p-4 rounded-3 border shadow-sm mb-4">
             <div class="d-flex flex-wrap align-items-end justify-content-start w-100 gap-3">
-
-            
                 <div class="col-6 col-sm-4 col-md-2 w-150">
                     <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 filter-text">Role</label>
                     <select name="roleId" class="form-select form-select-sm bg-light text-dark shadow-none py-2 fs-13">
-                        <option value="">All Roles</option>
                         @if (ViewBag.Roles != null)
                         {
-                            var roles = ViewBag.Roles as List<HRMS.Data.Entities.Role>;
-                            if (roles != null)
+                            foreach (var role in (IEnumerable<HRMS.Data.Entities.Role>)ViewBag.Roles)
                             {
-                                foreach (var role in roles)
-                                {
-                                    bool isSelected = (ViewBag.SelectedRoleId == role.Role_Id);
+                                bool isSelected = (ViewBag.SelectedRoleId != null && ViewBag.SelectedRoleId == role.Role_Id);
 
-                                    <option value="@role.Role_Id" selected="@(isSelected ? "selected" : null)">
-                                        @role.Role_Name
-                                    </option>
-                                }
+                                <option value="@role.Role_Id" selected="@(isSelected ? "selected" : null)">
+                                    @role.Role_Name
+                                </option>
                             }
                         }
                     </select>
@@ -47,7 +38,6 @@
                 <div class="col-6 col-sm-4 col-md-2 w-150">
                     <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 filter-text">Day</label>
                     <select name="day" class="form-select form-select-sm bg-light text-dark shadow-none py-2 fs-13">
-                        <option value="">All Days</option>
                         @for (int i = 1; i <= 31; i++)
                         {
                             <option value="@i" selected="@(ViewBag.SelectedDay == i)">@i</option>
@@ -58,7 +48,6 @@
                 <div class="col-6 col-sm-4 col-md-2 w-150">
                     <label class="form-label text-secondary fw-semibold text-uppercase m-0 mb-1 filter-text">Month</label>
                     <select name="month" class="form-select form-select-sm bg-light text-dark shadow-none py-2 fs-13">
-                        <option value="">All Months</option>
                         @{
                             string[] months = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" };
                             for (int i = 0; i < 12; i++)
@@ -68,7 +57,6 @@
                         }
                     </select>
                 </div>
-                <!-- Action Buttons (Filter & Reset) -->
                 <div class="col-auto d-flex gap-2">
                     <button type="submit" class="btn btn-primary px-4 py-2 text-sm fw-medium shadow-sm filter-btn">
                         Filter
@@ -77,22 +65,20 @@
                         Reset
                     </button>
                 </div>
-
-            
-
             </div>
         </div>
     </form>
-    <div class="bg-white border border-light-subtle rounded-3 shadow-sm overflow-hiddden m-1">
+
+    <div class="bg-white border border-light-subtle rounded-3 shadow-sm overflow-hidden m-1">
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0 text-start">
+            <table class="table align-middle table-hover m-0 text-start fs-13" style="table-layout: fixed; width: 100%;">
                 <thead class="custom-table-thead border-bottom border-light-subtle">
-                    <tr class="border-b">
-                        <th class="px-4 py-3 border-bottom-0">Timestamp</th>
-                        <th class="px-4 py-3 border-bottom-0">Performed By</th>
-                        <th class="px-4 py-3 border-bottom-0">Target</th>
-                        <th class="px-4 py-3 border-bottom-0">Module</th>
-                        <th class="px-4 py-3 border-bottom-0">Action</th>
+                    <tr class="border-0">
+                        <th class="px-4 py-3 border-bottom-0" style="width: 20%;">Timestamp</th>
+                        <th class="px-4 py-3 border-bottom-0" style="width: 22%;">Performed By</th>
+                        <th class="px-4 py-3 border-bottom-0" style="width: 22%;">Target</th>
+                        <th class="px-4 py-3 border-bottom-0" style="width: 16%;">Module</th>
+                        <th class="px-4 py-3 border-bottom-0" style="width: 20%;">Action</th>
                     </tr>
                 </thead>
                 <tbody class="custom-table-tbody">
@@ -100,17 +86,31 @@
                     {
                         @foreach (var item in Model)
                         {
-                            <tr>
-                                <td class="px-4 py-3"> @item.Created_At.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</td>
-                                <td class="px-4 py-3">
+                            <tr class="border-bottom border-light-subtle">
+                                <td class="px-4 py-3 text-nowrap">@item.Created_At.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</td>
+
+                                <td class="px-4 py-3 text-wrap">
                                     @item.PerformedByAccount?.User?.User_Name
-                                    <span class="badge bg-light text-dark">
+                                    <span class="badge bg-light text-dark d-inline-block mt-1">
                                         (@item.PerformedByAccount?.Role?.Role_Name)
                                     </span>
                                 </td>
-                                <td class="px-4 py-3">@(item.TargetUser?.User_Name ?? "-")</td>
-                                <td class="px-4 py-3">@item.Module_Name</td>
-                                <td class="px-4 py-3">@item.Action_Type</td>
+                                <td class="px-4 py-3 text-wrap">
+                                    @if (item.TargetUser != null)
+                                    {
+                                        <span class="fw-bold d-inline-block">@item.TargetUser.User_Name</span>
+                                        @if (!string.IsNullOrEmpty(item.TargetUser.User_Dummy1))
+                                        {
+                                            <span class="badge bg-light text-dark ms-1 d-inline-block mt-1">(@item.TargetUser.User_Dummy1)</span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span>-</span>
+                                    }
+                                </td>
+                                <td class="px-4 py-3 text-wrap">@item.Module_Name</td>
+                                <td class="px-4 py-3 text-wrap">@item.Action_Type</td>
                             </tr>
                         }
                     }
@@ -123,9 +123,5 @@
                 </tbody>
             </table>
         </div>
-
-        
     </div>
-
-
 </div>

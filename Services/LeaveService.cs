@@ -13,8 +13,12 @@ namespace HRMS.Services
     public class LeaveService : ILeaveService
     {
         private readonly AppDbContext _context;
-        public LeaveService(AppDbContext context) => _context = context;
-
+        private readonly IAuditLogService _auditLogService;
+        public LeaveService(AppDbContext context, IAuditLogService auditLogService)
+        {
+            _context = context;
+            _auditLogService = auditLogService;
+        }
 
         /// <summary>
         /// Retrieves a filtered and paginated list of leave requests.
@@ -64,6 +68,7 @@ namespace HRMS.Services
                 Status = l.status,
                 Reason = l.reason,
                 Attachment = null,
+                Remark = l.remark,
                 AttachmentPath = l.attachment
             });
             var pagedItems = await projectedQuery
@@ -81,7 +86,7 @@ namespace HRMS.Services
         /// <param name="leaveRequestId">The ID of the leave request.</param>
         /// <param name="remark">The reason for rejection.</param>
         /// <returns>True if the process succeeded; otherwise, false.</returns>
-        public async Task<bool> RejectLeaveRequestAsync(int leaveRequestId, string remark)
+        public async Task<bool> RejectLeaveRequestAsync(int leaveRequestId, string remark, int performedById)
         {
             using (var transaction = await _context.Database.BeginTransactionAsync())
             {
@@ -114,6 +119,8 @@ namespace HRMS.Services
                     await _context.SaveChangesAsync();
                     await transaction.CommitAsync();
 
+                    await _auditLogService.AddLogAsync(performedById, request, "Leave Management", "Rejected");
+
                     return true;
                 }
                 catch
@@ -123,7 +130,6 @@ namespace HRMS.Services
                 }
             }
         }
-
         /// <summary>
         /// Updates the status of a leave request based on user authorization.
         /// </summary>
@@ -131,7 +137,8 @@ namespace HRMS.Services
         /// <param name="currentUserId">The ID of the user processing the request.</param>
         /// <param name="isHR">Determines if the user has HR access rights.</param>
         /// <returns>True if the status was successfully updated; otherwise, false.</returns>
-        public bool UpdateStatus(DecisionViewModel model, int currentUserId, bool isHR)
+
+        public async Task<bool> UpdateStatus(DecisionViewModel model, int currentUserId, bool isHR)
         {
             var leave = _context.LeaveRequests
                 .Include(l => l.User)
@@ -148,18 +155,32 @@ namespace HRMS.Services
 
             if (isHR)
             {
-                if (!isRequesterDeptHead) return false;
+                if (!isRequesterDeptHead)
+                    return false;
             }
             else
             {
                 if (leave.User.Department.DeptHeadUserId != currentUserId || isRequesterDeptHead)
                     return false;
             }
+
             leave.status = model.Status;
             leave.remark = model.Remark;
             leave.approved_at = DateTime.UtcNow;
 
-            _context.SaveChanges();
+            await _context.SaveChangesAsync();
+            var performerAccount = await _context.UserAccounts
+                .FirstOrDefaultAsync(a => a.User_Id == currentUserId);
+
+            int performerAccountId = performerAccount != null ? performerAccount.Account_Id : currentUserId;
+
+            await _auditLogService.AddLogAsync(
+                performerAccountId,
+                leave,
+                "Leave Management",
+                $"{model.Status}"
+            );
+
             return true;
         }
 
@@ -291,25 +312,47 @@ namespace HRMS.Services
 
         /// <summary> Ensures that a leave balance record exists for the user for the current year. </summary>
         /// <param name="userId">The ID of the user.</param>
+
         public async Task EnsureLeaveBalanceExistsAsync(int userId)
         {
             var leaveTypes = await _context.LeaveTypes.ToListAsync();
+
             int currentYear = DateTime.UtcNow.Year;
             DateTime now = DateTime.UtcNow;
             foreach (var type in leaveTypes)
             {
-                var exists = await _context.LeaveBalances.AnyAsync(b => b.User_Id == userId && b.Leave_Type_Id == type.Leave_Type_Id && b.Year == currentYear);
-                if (!exists)
+                var balance = await _context.LeaveBalances.FirstOrDefaultAsync(b => b.User_Id == userId && b.Leave_Type_Id == type.Leave_Type_Id && b.Year == currentYear);
+                var policy = await _context.LeavePolicies.FirstOrDefaultAsync(p => p.Leave_Type_Id == type.Leave_Type_Id);
+                int totalDays = policy?.Total_Days ?? 0;
+                if (balance == null)
                 {
-                    var policy = await _context.LeavePolicies.FirstOrDefaultAsync(p => p.Leave_Type_Id == type.Leave_Type_Id);
-                    int totalDays = policy != null ? policy.Total_Days : 0;
-                    var newBalance = new LeaveBalance { User_Id = userId, Leave_Type_Id = type.Leave_Type_Id, Year = currentYear, Allocated_Days = totalDays, Used_Days = 0, Remaining_Days = totalDays, Created_At = now, };
+                    var newBalance = new LeaveBalance
+                    {
+                        User_Id = userId,
+                        Leave_Type_Id = type.Leave_Type_Id,
+                        Year = currentYear,
+                        Allocated_Days = totalDays,
+                        Used_Days = 0,
+                        Remaining_Days = totalDays,
+                        Created_At = now
+                    };
+
                     _context.LeaveBalances.Add(newBalance);
+                }
+                else
+                {
+                    if (balance.Allocated_Days == 0 && totalDays > 0)
+                    {
+                        balance.Allocated_Days = totalDays;
+                        balance.Remaining_Days = totalDays;
+                        balance.updated_at = now;
+
+                        _context.LeaveBalances.Update(balance);
+                    }
                 }
             }
             await _context.SaveChangesAsync();
         }
-
         /// <summary> Processes anniversary-based leave carry-forward for employees and resets non-carry-forward leave balances. </summary>
 
         /// <summary>
@@ -403,7 +446,7 @@ namespace HRMS.Services
         /// <param name="userId">The user ID.</param>
         public async Task<List<LeaveDashboardViewModel>> GetLeaveHistoryAsync(int userId)
         {
-            return await _context.LeaveRequests.Include(lr => lr.LeaveType).Include(lr => lr.User).ThenInclude(u => u.Department).Where(lr => lr.User_Id == userId).OrderByDescending(lr => lr.created_at).Select(lr => new LeaveDashboardViewModel { LeaveRequestId = lr.Leave_Request_Id, LeaveType = lr.LeaveType.Leave_Name, StartDate = lr.Start_Date, EndDate = lr.end_date, TotalDays = lr.total_days, Status = lr.status, Reason = lr.reason, EmployeeId = lr.User.User_Id, EmployeeName = lr.User.User_Name, DepartmentName = lr.User.Department.DepartmentName }).ToListAsync();
+            return await _context.LeaveRequests.Include(lr => lr.LeaveType).Include(lr => lr.User).ThenInclude(u => u.Department).Where(lr => lr.User_Id == userId).OrderByDescending(lr => lr.created_at).Select(lr => new LeaveDashboardViewModel { LeaveRequestId = lr.Leave_Request_Id, LeaveType = lr.LeaveType.Leave_Name, StartDate = lr.Start_Date, EndDate = lr.end_date, TotalDays = lr.total_days, Status = lr.status, Reason = lr.reason, EmployeeId = lr.User.User_Id, EmployeeName = lr.User.User_Name, DepartmentName = lr.User.Department.DepartmentName, Remark = lr.remark }).ToListAsync();
         }
 
         /// <summary> Gets the current month as an integer. </summary>
@@ -420,7 +463,7 @@ namespace HRMS.Services
             {
                 query = query.Where(x => x.Start_Date.Month == month.Value);
             }
-            return await query.Select(x => new LeaveDashboardViewModel { EmployeeId = x.User.User_Id, EmployeeName = x.User.User_Name, DepartmentName = (x.User != null && x.User.Department != null) ? x.User.Department.DepartmentName : "No Dept", LeaveType = x.LeaveType != null ? x.LeaveType.Leave_Name : "N/A", StartDate = x.Start_Date, EndDate = x.end_date, TotalDays = x.total_days, Status = x.status, Reason = x.reason }).ToListAsync();
+            return await query.Select(x => new LeaveDashboardViewModel { EmployeeId = x.User.User_Id, EmployeeName = x.User.User_Name, DepartmentName = (x.User != null && x.User.Department != null) ? x.User.Department.DepartmentName : "No Dept", LeaveType = x.LeaveType != null ? x.LeaveType.Leave_Name : "N/A", StartDate = x.Start_Date, EndDate = x.end_date, TotalDays = x.total_days, Status = x.status, Reason = x.reason, Remark = x.remark }).ToListAsync();
         }
 
         /// <summary>
@@ -440,7 +483,7 @@ namespace HRMS.Services
         {
             var query = _context.LeaveRequests.Where(x => x.User_Id == userId && x.Start_Date.Month == m && x.Start_Date.Year == y);
             int totalCount = query.Count();
-            var list = query.OrderByDescending(x => x.Leave_Request_Id).Skip((page - 1) * pageSize).Take(pageSize).Select(x => new LeaveDashboardViewModel { LeaveRequestId = x.Leave_Request_Id, LeaveType = x.LeaveType.Leave_Name, StartDate = x.Start_Date, EndDate = x.end_date, TotalDays = x.total_days, Status = x.status, Reason = x.reason, EmployeeId = x.User.User_Id, EmployeeName = x.User.User_Name, DepartmentName = x.User.Department.DepartmentName, Attachment = x.attachment }).ToList();
+            var list = query.OrderByDescending(x => x.Leave_Request_Id).Skip((page - 1) * pageSize).Take(pageSize).Select(x => new LeaveDashboardViewModel { LeaveRequestId = x.Leave_Request_Id, LeaveType = x.LeaveType.Leave_Name, StartDate = x.Start_Date, EndDate = x.end_date, TotalDays = x.total_days, Status = x.status, Reason = x.reason, EmployeeId = x.User.User_Id, EmployeeName = x.User.User_Name, DepartmentName = x.User.Department.DepartmentName, Attachment = x.attachment, Remark = x.remark }).ToList();
             return (list, totalCount);
         }
 

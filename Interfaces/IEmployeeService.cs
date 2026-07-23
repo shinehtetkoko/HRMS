@@ -7,7 +7,7 @@ namespace HRMS.Interfaces
 {
     public interface IEmployeeService
     {
-        Task<(bool Success, string Message)> RegisterNewUserAccountAsync(UserRegisterViewModel model);
+        Task<(bool Success, string Message)> RegisterNewUserAccountAsync(UserRegisterViewModel model, int currentAdminId);
 
         Task<IEnumerable<HRDirectoryViewModel>> GetHRDirectoryListAsync(string status);
 
@@ -15,7 +15,8 @@ namespace HRMS.Interfaces
 
         Task<bool> UpdateHRStatusAsync(HRUpdateViewModel model, int currentAdminId);
 
-        Task<bool> UpdateEmployeeAsync(HRUpdateViewModel model);
+        Task<bool> UpdateEmployeeAsync(HRUpdateViewModel model, int currentAdminId);
+
 
 
         Task<IEnumerable<HRDirectoryViewModel>> GetEmployeeDirectoryListAsync(string status);

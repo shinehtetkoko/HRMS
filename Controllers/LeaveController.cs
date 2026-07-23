@@ -557,15 +557,26 @@ namespace HRMS.Controllers
             int currentUserId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier).Value);
             bool isHR = User.IsInRole("HR");
 
+            var performerAccount = await _context.UserAccounts
+        .FirstOrDefaultAsync(a => a.User_Id == currentUserId);
+
+            int performerAccountId = performerAccount != null
+                ? performerAccount.Account_Id
+                : currentUserId;
+
             bool result;
 
             if (model.Status.Equals("Rejected", StringComparison.OrdinalIgnoreCase))
             {
-                result = await _leaveService.RejectLeaveRequestAsync(model.LeaveRequestId, model.Remark);
+                result = await _leaveService.RejectLeaveRequestAsync(
+                    model.LeaveRequestId,
+                    model.Remark,
+                    performerAccountId);   // <-- Account_Id ပို့မယ်
+
             }
             else
             {
-                result = _leaveService.UpdateStatus(model, currentUserId, isHR);
+                result = await _leaveService.UpdateStatus(model, currentUserId, isHR);
             }
 
             return Json(new { success = result });
