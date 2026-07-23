@@ -3,13 +3,13 @@
     ViewData["Title"] = "Leave Management";
     Layout = "~/Views/Shared/_Layout.cshtml";
     string userRole = "Employee";
-    if (User.IsInRole("Admin")) 
-    { 
+    if (User.IsInRole("Admin"))
+    {
         userRole = "Admin";
     }
     else if (User.IsInRole("HR"))
     {
-        userRole = "HR"; 
+        userRole = "HR";
     }
 }
 <div class="p-4 w-100" id="leaveManagementContainer" data-user-role="@userRole">
@@ -65,15 +65,14 @@
                     </button>
                 </div>
                 <div class="col col-md text-end ms-auto">
-                    <button id="exportExcelBtn" class="btn px-3 py_2 d-flex align-items-center justify-content-center shadow-sm text-uppercase fw-bold btn-export-excel">
+                    <button id="exportExcelBtn" class="btn px-2 py_2 d-flex align-items-center justify-content-center shadow-sm text-uppercase fw-bold btn-export-excel">
                         <i class="fa-solid fa-download"></i>
                         <span class="ms-1">Export to Excel</span>
                     </button>
                 </div>
             </div>
         </div>
-        <div class="alert custom-alert-banner border px-4 py-2 rounded-3 d-flex align-items-center fs-6 mt-4" role="alert">
-            <span class="me-2 fst-italic"></span>
+        <div class="alert custom-alert-banner border mt-4 mb-0 d-flex align-items-center rounded-3 p-2 px-3 fs-13">
             <span id="alertBannerText">
                 Showing pending leave requests for <span class="fw-bold">June 2026</span>
             </span>
