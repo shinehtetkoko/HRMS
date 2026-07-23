@@ -91,7 +91,7 @@
                 
             </div>
             <div class="modal-footer border-0 px-4 pb-4 pt-0 gap-2 justify-content-end">
-                <button type="button" class="btn btn-outline-secondary px-4 py-2 fw-medium text-dark bg-white border-secondary-subtle rounded-2" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm bg-white text-dark px-3 py-2 rounded-3 text-sm fw-medium shadow-sm cancel-btn cursor-pointer m-0" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-primary px-4 py-2 fw-medium shadow-sm rounded-2" onclick="handleFormSubmission()">Apply</button>
             </div>
         </div>
@@ -145,6 +145,17 @@
                             <small id="modalReasonError" class="text-danger" style="display:none;">Reason must be between 20 and 500 characters (excluding spaces).</small>
                         </div>
                     </div>
+
+
+                    <!-- Remark Row (ADDED HERE) -->
+                    <div class="row mb-3 align-items-center" id="remarkRow">
+                        <label class="col-sm-3 col-form-label fw-semibold text-secondary-emphasis">Remark</label>
+                        <div class="col-sm-9">
+                            <textarea id="modalRemark" class="form-control bg-light" rows="2" readonly placeholder="No remarks available"></textarea>
+                        </div>
+                    </div>
+
+
                     <div class="row mb-2 align-items-start" id="attachmentRowTwo">
                         <label class="col-sm-3 col-form-label fw-semibold text-secondary-emphasis">Attachment</label>
                         <div class="col-sm-9 d-flex flex-column gap-2">
@@ -167,7 +178,7 @@
                 </form>
             </div>
             <div class="modal-footer border-0 pt-0 gap-2">
-                <button type="button" class="btn btn-outline-secondary px-4 py-2 fw-medium text-dark bg-white border-secondary-subtle rounded-2" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm bg-white text-dark px-3 py-2 rounded-3 text-sm fw-medium shadow-sm cancel-btn cursor-pointer m-0" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" id="modalSubmitBtn" class="btn btn-primary px-4 py-2 fw-medium shadow-sm rounded-2">Save Changes</button>
             </div>
         </div>

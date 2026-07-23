@@ -78,9 +78,9 @@ namespace HRMS.Controllers
             {
                 return BadRequest(ModelState);
             }
-
-            var result = await _companyService.UpdateCompanyProfileAsync(model);
-
+            var adminAccountId = User.FindFirst("AccountId")?.Value;
+            int currentAccountId = int.Parse(adminAccountId ?? "1");
+            var result = await _companyService.UpdateCompanyProfileAsync(model, currentAccountId);
             if (!result.Success)
             {
                 if (result.Message.Contains("not found"))
@@ -127,8 +127,9 @@ namespace HRMS.Controllers
             {
                 return BadRequest(new { success = false, message = "Invalid data format" });
             }
-
-            var result = await _employeeService.RegisterNewUserAccountAsync(model);
+            var adminIdClaim = User.FindFirst("AccountId")?.Value;
+            int currentAdminId = int.Parse(adminIdClaim ?? "1");
+            var result = await _employeeService.RegisterNewUserAccountAsync(model, currentAdminId);
 
             if (!result.Success)
             {
@@ -219,7 +220,9 @@ namespace HRMS.Controllers
                 return BadRequest(new { success = false, message = "Invalid data format" });
             }
 
-            var result = await _employeeService.RegisterNewUserAccountAsync(model);
+            var accountIdClaim = User.FindFirst("AccountId")?.Value;
+            int currentAdminId = int.Parse(accountIdClaim ?? "1");
+            var result = await _employeeService.RegisterNewUserAccountAsync(model, currentAdminId);
 
             if (!result.Success)
             {
@@ -275,18 +278,25 @@ namespace HRMS.Controllers
 
             try
             {
-                var adminId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-                int currentAdminId = int.TryParse(adminId, out var id) ? id : 0;
+                var accountId =
+      User.FindFirstValue("AccountId");
+
+                int currentAccountId =
+                    int.TryParse(accountId, out var id) ? id : 0;
 
                 bool success = false;
 
                 if (model.AccountStatus == "Active")
                 {
-                    success = await _employeeService.UpdateEmployeeAsync(model);
+                    success = await _employeeService.UpdateEmployeeAsync(
+         model,
+         currentAccountId);
                 }
                 else
                 {
-                    success = await _employeeService.UpdateHRStatusAsync(model, currentAdminId);
+                    success = await _employeeService.UpdateHRStatusAsync(
+        model,
+        currentAccountId);
                 }
 
                 if (success)
@@ -316,22 +326,23 @@ namespace HRMS.Controllers
         /// <returns>
         /// Returns the Audit Log view with filtered audit log records.
         /// </returns>
+        [HttpGet]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> AuditLog(int? roleId, int? day, int? month)
         {
+            var roles = await _context.Roles.ToListAsync();
+            ViewBag.Roles = roles;
+            var adminRole = roles.FirstOrDefault(r => r.Role_Name.Equals("Admin", StringComparison.OrdinalIgnoreCase));
+            int adminRoleId = adminRole != null ? adminRole.Role_Id : 1;
             if (!roleId.HasValue && !day.HasValue && !month.HasValue)
             {
+                roleId = adminRoleId;
                 day = DateTime.Now.Day;
                 month = DateTime.Now.Month;
             }
-            ViewBag.Roles = await _context.Roles.ToListAsync();
             ViewBag.SelectedRoleId = roleId;
             ViewBag.SelectedDay = day;
             ViewBag.SelectedMonth = month;
-            var roles = await _context.Roles.ToListAsync();
-            if (roles == null || roles.Count == 0)
-            {
-                System.Diagnostics.Debug.WriteLine("Roles count is zero!");
-            }
             var logs = await _auditService.GetFilteredLogsAsync(roleId, day, month);
             return View("AuditLog", logs ?? new List<HRMS.Data.Entities.AuditLog>());
         }

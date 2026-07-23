@@ -10,11 +10,14 @@ namespace HRMS.Controllers
     {
         private readonly IEmployeeService _employeeService;
         private readonly IDashboardService _dashboardService;
+        private readonly IAuditLogService _auditLogService;
 
-        public EmployeeController(IEmployeeService employeeService, IDashboardService dashboardService)
+        public EmployeeController(IEmployeeService employeeService, IDashboardService dashboardService,
+    IAuditLogService auditLogService)
         {
             _employeeService = employeeService;
             _dashboardService = dashboardService;
+            _auditLogService = auditLogService;
         }
         public IActionResult Index()
         {
@@ -100,7 +103,7 @@ namespace HRMS.Controllers
         [Authorize(Roles = "HR")]
         public async Task<IActionResult> EmployeeDirectory(string status = "Active", string department = "All", int page = 1)
         {
-            int pageSize = 10; 
+            int pageSize = 10;
 
             var pagedResult = await _employeeService.GetFilteredEmployeesAsync(status, department, page, pageSize);
 
@@ -240,13 +243,17 @@ namespace HRMS.Controllers
         [Authorize(Roles = "HR")]
         public async Task<IActionResult> ApproveProfileUpdate(int userId)
         {
-            var adminIdClaim = User.FindFirst("UserId")?.Value;
-            if (string.IsNullOrEmpty(adminIdClaim) || !int.TryParse(adminIdClaim, out int adminId))
+            var accountIdClaim = User.FindFirst("AccountId")?.Value;
+
+            if (string.IsNullOrEmpty(accountIdClaim) ||
+                !int.TryParse(accountIdClaim, out int reviewerAccountId))
             {
                 return RedirectToAction("Login", "Auth");
             }
 
-            var success = await _employeeService.ApproveProfileUpdateAsync(userId, adminId);
+            var success = await _employeeService.ApproveProfileUpdateAsync(
+                userId,
+                reviewerAccountId);
 
             return RedirectToAction("EmployeeDirectory");
         }
