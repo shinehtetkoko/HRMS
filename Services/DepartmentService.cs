@@ -13,11 +13,13 @@ namespace HRMS.Services
         }
 
         /// <summary>
-        /// Retrieves all departments from the database.
+        /// Retrieves all departments from the database in increasing order of DepartmentId.
         /// </summary>
         public async Task<IEnumerable<Department>> GetAllDepartmentsAsync()
         {
-            return await _context.Departments.ToListAsync();
+            return await _context.Departments
+                                 .OrderBy(d => d.DepartmentId)
+                                 .ToListAsync();
         }
 
         /// <summary>
@@ -49,6 +51,19 @@ namespace HRMS.Services
         {
             var dept = await _context.Departments.FindAsync(id);
             return dept ?? new Department();
+        }
+        /// <summary>
+        /// Calculates and returns the next available unique identifier for a new department.
+        /// </summary>
+        /// <returns>A task that represents the asynchronous operation, containing the next integer ID.</returns>
+        public async Task<int> GetNextDepartmentIdAsync()
+        {
+            if (await _context.Departments.AnyAsync())
+            {
+                int maxId = await _context.Departments.MaxAsync(d => d.DepartmentId);
+                return maxId + 1;
+            }
+            return 1;
         }
 
         /// <summary>

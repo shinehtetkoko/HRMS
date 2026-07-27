@@ -27,8 +27,8 @@
                         <tr class="border-bottom border-light-subtle">
                             <td class="px-4 py-3">@("DEPT-" + item.DepartmentId.ToString("D3"))</td>
                             <td class="px-4 py-3">@item.DepartmentName</td>
-                            <td class="px-4 py-3">@item.CreatedAt.ToString("yyyy-MM-dd")</td>
-                            <td class="px-4 py-3">@(item.updated_at?.ToString("yyyy-MM-dd") ?? "-")</td>
+                            <td class="px-4 py-3">@item.CreatedAt.ToString("dd-MM-yyyy")</td>
+                            <td class="px-4 py-3">@(item.updated_at?.ToString("dd-MM-yyyy") ?? "-")</td>
                             <td class="px-2 py-3">
                                 <button type="button" class="btn btn-custom-blue d-inline-flex align-items-center gap-2 px-2 py-1.5 fw-medium shadow-sm" onclick="openEditModal(@item.DepartmentId, '@item.DepartmentName')">  <i class="fa-regular fa-pen-to-square"></i> Edit </button>
                                 <button type="button" class="btn btn-custom-red d-inline-flex align-items-center gap-2 px-2 py-1.5 fw-medium shadow-sm" onclick="confirmDelete(@item.DepartmentId)"> <i class="fa-solid fa-trash-can"></i> Delete </button>

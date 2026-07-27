@@ -9,5 +9,6 @@ namespace HRMS.Interfaces
         Task UpdateDepartmentAsync(Department department);
         Task DeleteDepartmentAsync(int id);
         Task<bool> IsDepartmentNameExistsAsync(string departmentName);
+        Task<int> GetNextDepartmentIdAsync();
     }
 }

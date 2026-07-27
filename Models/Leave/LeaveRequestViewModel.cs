@@ -79,6 +79,5 @@ namespace HRMS.Models
         /// Gets or sets the saved attachment path.
         /// </summary>
         public string? AttachmentPath { get; set; }
-        public string? Remark { get; internal set; }
     }
 }

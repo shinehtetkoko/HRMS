@@ -571,7 +571,7 @@ namespace HRMS.Controllers
                 result = await _leaveService.RejectLeaveRequestAsync(
                     model.LeaveRequestId,
                     model.Remark,
-                    performerAccountId);   // <-- Account_Id ပို့မယ်
+                    performerAccountId);   
 
             }
             else
