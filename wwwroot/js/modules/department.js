@@ -18,9 +18,20 @@ document.addEventListener('DOMContentLoaded', function () {
 /**
  * Opens the 'Create Department' modal.
  */
-function openDepartmentModal() {
+async function openDepartmentModal() {
     if (window.createModal)
     {
+        try
+        {
+            const response = await fetch('/DeptSetup/GetNextId');
+            const result = await response.json();
+
+            document.getElementById('input-dept-id').value = result.nextId;
+        } catch (error)
+        {
+
+        }
+
         document.getElementById('input-dept-name').value = '';
         window.createModal.show();
     }
@@ -29,9 +40,9 @@ function openDepartmentModal() {
 /**
  * Hides the 'Create Department' modal.
  */
-function closeDepartmentModal()
-{
-    if (window.createModal) {
+function closeDepartmentModal() {
+    if (window.createModal)
+    {
         window.createModal.hide();
     }
 }
@@ -59,7 +70,8 @@ async function saveDepartmentData(event, redirectUrl) {
         alert("Department name cannot exceed 50 characters.");
         return;
     }
-    try {
+    try
+    {
         const response = await fetch('/DeptSetup/CreateDepartment',
             {
                 method: 'POST',
@@ -68,17 +80,21 @@ async function saveDepartmentData(event, redirectUrl) {
             });
 
         const result = await response.json();
-        if (result.success) {
+        if (result.success)
+        {
             alert("Data saved successfully.");
             window.location.href = redirectUrl;
         }
-        else if (result.message === "AlreadyExists") {
+        else if (result.message === "AlreadyExists")
+        {
             alert("Department Name already exists.");
         }
-        else {
+        else
+        {
             alert("Error saving data: " + (result.message || "Unknown error"));
         }
-    } catch (error) {
+    } catch (error)
+    {
         alert("An unexpected error occurred. Please try again later.");
     }
 }
@@ -150,7 +166,8 @@ async function updateDepartment() {
 async function confirmDelete(id) {
     if (confirm("Are you sure you want to delete this department?"))
     {
-        try {
+        try
+        {
             const response = await fetch('/DeptSetup/Delete/' + id, {
                 method: 'POST'
             });

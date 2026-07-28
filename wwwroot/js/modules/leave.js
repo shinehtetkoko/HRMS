@@ -33,7 +33,8 @@ function setupEventListeners() {
     $("exportExcelBtn")?.addEventListener("click", () => {
         const mode = $("viewModeSelect").value;
         let url = `/Leave/ExportLeaveToExcel?mode=${encodeURIComponent(mode)}`;
-        if (mode === "LeaveHistory" && $("monthSelect") && $("yearSelect")) {
+        if (mode === "LeaveHistory" && $("monthSelect") && $("yearSelect"))
+        {
             url += `&month=${$("monthSelect").value}&year=${$("yearSelect").value}`;
         }
         window.location.href = url;
@@ -57,7 +58,8 @@ function initFilters() {
  * Updates the informational banner based on selected view mode and filters
  */
 function updateBanner() {
-    if (!$("alertBannerText")) {
+    if (!$("alertBannerText"))
+    {
         return;
     }
     $("alertBannerText").innerHTML = $("viewModeSelect")?.value === "PendingRequests"
@@ -81,15 +83,17 @@ function loadLeaveData() {
 
         $("leaveTableBody").innerHTML = "";
         const exportBtn = $("exportExcelBtn");
-        if (!data.items || !data.items.length) {
+        if (!data.items || !data.items.length)
+        {
             const msg = (mode === "LeaveHistory" && $("monthSelect")) ? `There is no data for ${$("monthSelect").options[$("monthSelect").selectedIndex].text}.` : "No records found.";
             $("leaveTableBody").innerHTML = `<tr><td colspan='8' class='text-center text-secondary py-4 fw-medium'>${msg}</td></tr>`;
             if ($("paginationInfo")) $("paginationInfo").innerText = "Showing 0 to 0 of 0 records";
-            if (exportBtn)
-            {
+            if (exportBtn) {
                 exportBtn.classList.add("disabled", "opacity-50");
                 exportBtn.style.pointerEvents = "none";
+                exportBtn.style.opacity = "0.65";
                 exportBtn.setAttribute("aria-disabled", "true");
+                exportBtn.setAttribute("disabled", "disabled");
             }
 
             if (typeof renderPagination === "function")
@@ -103,7 +107,9 @@ function loadLeaveData() {
         {
             exportBtn.classList.remove("disabled", "opacity-50");
             exportBtn.style.pointerEvents = "auto";
+            exportBtn.style.opacity = "1";
             exportBtn.removeAttribute("aria-disabled");
+            exportBtn.removeAttribute("disabled");
         }
 
         const pills = { Pending: "orange-pill", Approved: "green-pill", Rejected: "red-pill" };
@@ -196,30 +202,21 @@ function renderPagination(totalRecords, currentItemsCount, page, totalPages) {
 const changePage = (p) => { currentPage = p; loadLeaveData(); };
 
 /**
- * Converts date strings to YYYY-MM-DD format for HTML date inputs
- * @param {string} str - Date in MM/DD/YYYY format
+ * Converts date strings to DD/MM/YYYY format for display
+ * @param {string} str - Date string
  * @returns {string} Formatted date string
  */
 const formatToInputDate = (str) => {
     if (!str) return "";
-
-    const parts = str.split('/');
-    if (parts.length === 3)
-    {
-        const month = parts[0].padStart(2, '0');
-        const day = parts[1].padStart(2, '0');
-        const year = parts[2];
-        return `${year}-${month}-${day}`;
-    }
-
     return str;
 };
+
 
 /**
  * Populates and displays the leave details/action modal
  */
 function openLeaveModal(mode, leaveType, start, end, total, reason, name, id, file, reqId, remark) {
-   
+
     const leaveSelect = $("modalLeaveType");
     leaveSelect.innerHTML = `<option value="${leaveType}">${leaveType}</option>`;
     leaveSelect.value = leaveType;
@@ -309,7 +306,7 @@ function openLeaveModal(mode, leaveType, start, end, total, reason, name, id, fi
     {
         $("adminAttachmentLinkSection").classList.remove('d-none');
         $("modalAttachmentLink").innerText = "Download Attachment";
-        
+
         $("modalAttachmentLink").href = `/Leave/DownloadAttachment?fileName=${encodeURIComponent(file)}`;
     } else
     {

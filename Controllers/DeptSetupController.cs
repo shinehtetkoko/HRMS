@@ -24,15 +24,25 @@ public class DeptSetupController : Controller
     {
         var depts = await _departmentService.GetAllDepartmentsAsync();
 
-        int maxId = 0;
-        if (depts != null && depts.Any())
-        {
-            maxId = depts.Max(d => d.DepartmentId);
-        }
+        int nextId = await _departmentService.GetNextDepartmentIdAsync();
 
-        ViewBag.NextDeptId = "DEPT-" + (maxId + 1).ToString("D3");
+        ViewBag.NextDeptId = "DEPT-" + nextId.ToString("D3");
 
-        return View(depts);
+        var sortedDepts = depts.OrderBy(d => d.DepartmentId).ToList();
+        return View(sortedDepts);
+    }
+    /// <summary>
+    /// Generates and returns the next available Department ID in a formatted string (e.g., "DEPT-001") as JSON.
+    /// </summary>
+    /// <returns>
+    /// A JSON object containing the formatted department ID.
+    /// </returns>
+    [HttpGet]
+    public async Task<IActionResult> GetNextId()
+    {
+        int nextId = await _departmentService.GetNextDepartmentIdAsync();
+        string formattedId = "DEPT-" + nextId.ToString("D3");
+        return Json(new { nextId = formattedId });
     }
     /// <summary>
     /// Creates a new department based on the provided data.
@@ -46,10 +56,7 @@ public class DeptSetupController : Controller
         {
             return Json(new { success = false, message = "Please enter a department name." });
         }
-        if (department.DepartmentName.Length > 50)
-        {
-            return Json(new { success = false, message = "Department name cannot exceed 50 characters." });
-        }
+
         try
         {
             bool exists = await _departmentService.IsDepartmentNameExistsAsync(department.DepartmentName);
@@ -57,7 +64,12 @@ public class DeptSetupController : Controller
             {
                 return Json(new { success = false, message = "Department Name already exists." });
             }
+
+            int nextId = await _departmentService.GetNextDepartmentIdAsync();
+            department.DepartmentId = nextId;
+
             await _departmentService.AddDepartmentAsync(department);
+
             int performedById = int.Parse(User.FindFirst("AccountId")!.Value);
             await _auditLogService.AddLogAsync(performedById, department, "Department", "Created");
 
