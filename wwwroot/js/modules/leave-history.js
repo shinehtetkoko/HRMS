@@ -383,7 +383,7 @@ function renderTable(items) {
         return;
     }
     items.forEach(item => {
-        const start = new Date(item.startDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit' });
+        const start = new Date(item.startDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
         const end = new Date(item.endDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
         let actionButtons = `
             <label class="text-primary fw-medium" style="cursor: pointer;" onclick="openLeaveModal('view', '${item.leaveRequestId}', '${item.employeeId}', '${item.employeeName}', '${item.leaveType}', '${item.startDate}', '${item.endDate}', '${item.totalDays}', '${item.reason}', '${item.attachment || ''}','${item.remark || ""}')"> View</label>`;
