@@ -26,22 +26,14 @@ namespace HRMS.Services
         {
             var viewModel = new AdminDashboardViewModel();
             viewModel.TotalDepartments = await _context.Departments.CountAsync();
-            viewModel.ActiveEmployees = await _context.Users.CountAsync(e => e.Is_Active);
-            var healthReport = await _healthCheckService.CheckHealthAsync();
-
-            if (healthReport.Status == HealthStatus.Healthy)
-            {
-                viewModel.SystemHealth = "99.9% Up";
-            }
-            else
-            {
-                viewModel.SystemHealth = "Down / Issues Detected";
-            }
+            viewModel.ActiveEmployees = await _context.Users
+                .CountAsync(e => e.Is_Active
+                              && !_context.Resignations.Any(r => r.User_Id == e.User_Id));
 
             var hrUsers = await _context.UserAccounts
                 .Include(u => u.User)
                 .ThenInclude(u => u.Department)
-                .Where(u => u.Role_Id == 2)
+                .Where(u => u.Role_Id == 2 && u.User != null && u.User.Is_Active)
                 .ToListAsync();
 
             viewModel.RegisteredHRsCount = hrUsers.Count;
@@ -66,14 +58,18 @@ namespace HRMS.Services
         {
             var today = DateTime.UtcNow.Date;
 
-            int totalEmployees = await _context.Users.CountAsync(u => u.Is_Active);
+            int totalEmployees = await _context.UserAccounts
+                .CountAsync(ua => ua.Role_Id == 3
+                               && ua.User != null
+                               && ua.User.Is_Active
+                               && !_context.Resignations.Any(r => r.User_Id == ua.User_Id));
             int totalDepartments = await _context.Departments.CountAsync();
 
             int onLeaveToday = await _context.LeaveRequests
-                .CountAsync(l => l.status == "Approved" && today >= l.Start_Date.Date && today <= l.end_date.Date);
+                .CountAsync(l => l.status == "Approved" && today >= l.Start_Date.Date && today <= l.end_date.Date && l.User != null && l.User.Is_Active);
 
-            int pendingLeaves = await _context.LeaveRequests.CountAsync(l => l.status == "Pending");
-            int pendingProfiles = await _context.ProfileUpdateRequests.CountAsync(p => p.Status == "Pending");
+            int pendingLeaves = await _context.LeaveRequests.CountAsync(l => l.status == "Pending" && l.User != null && l.User.Is_Active);
+            int pendingProfiles = await _context.ProfileUpdateRequests.CountAsync(p => p.Status == "Pending" && p.User != null && p.User.Is_Active);
 
             return new HRDashboardViewModel
             {

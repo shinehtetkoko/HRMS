@@ -1,16 +1,19 @@
 @using HRMS.Models.Employee
 @model PagedResultViewModel<HRMS.Models.Employee.EmployeeDirectoryViewModel>
+@{
+    string currentStatus = ViewBag.CurrentStatus as string;
+}
 
 @if (Model != null && Model.Items != null && Model.Items.Any())
 {
-    @foreach(var emp in Model.Items)
+    @foreach (var emp in Model.Items)
     {
         <tr class="border-bottom border-light-subtle">
             <td class="px-4 py-3">@("EMP" + emp.UserId.ToString("D3"))</td>
             <td class="px-4 py-3">@emp.EmployeeName</td>
             <td class="px-4 py-3">@emp.DepartmentName</td>
-            
-            @if(emp.HasPendingRequest)
+
+            @if (emp.HasPendingRequest)
             {
                 <td class="px-4 py-3 text-center">
                     <label for="requestToggle-EMP@(emp.UserId)" class="d-inline-block rounded-pill text-center font-medium border text-nowrap cursor-pointer pending-pill custom-pulse">
@@ -23,19 +26,29 @@
             {
                 <td class="px-4 py-3 text-center font-medium fst-italic"><span class="text-gray-400">No requests</span></td>
             }
-            
+
             <td class="px-3 py-3 text-center">
-                <button onclick="openEmployeeEditModal('@emp.UserId', false)" class="btn btn-custom-blue d-inline-flex align-items-center gap-2 px-3 py-1.5 fw-medium shadow-sm">
-                    <i class="fa-regular fa-pen-to-square"></i>
-                    <span>Edit</span>
-                </button>
-            </td>
+                @if (currentStatus == "Deleted")
+                {
+                    <button type="button" class="btn btn-restore d-inline-flex align-items-center gap-2 px-2 py-1" onclick="restoreUser(@emp.UserId, '@emp.EmployeeName')">
+                        <i class="fa-solid fa-rotate-left"></i> Restore
+                    </button>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-custom-blue d-inline-flex align-items-center gap-2 px-2.5 py-1" onclick="openEmployeeEditModal(@emp.UserId, false)">
+                        <i class="fa-regular fa-pen-to-square"></i> Edit
+                    </button>
+                    <button type="button" class="btn btn-custom-red d-inline-flex align-items-center gap-2 px-2 py-1 fw-medium shadow-sm" onclick="deleteUser(@emp.UserId, '@emp.EmployeeName')">
+                        <i class="fa-solid fa-trash"></i> Delete
+                    </button>
+                }
+            </tr>
+        }
+    }
+else
+    {
+        <tr>
+            <td colspan="5" class="text-center py-4 text-secondary">No records found</td>
         </tr>
     }
-}
-else
-{
-    <tr>
-        <td colspan="5" class="text-center py-4 text-secondary">No records found</td>
-    </tr>
-}

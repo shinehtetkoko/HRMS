@@ -14,7 +14,7 @@ function validateProfileForm() {
     if (rawPhone === "" && address === "") {
         return true;
     }
-    return true; 
+    return true;
 }
 
 /**
@@ -36,10 +36,73 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 /**
+ * Soft Delete Employee
+ * @param {number} userId
+ * @param {string} userName
+ */
+async function deleteUser(userId, userName) {
+    if (!confirm(`Are you sure you want to delete "${userName}"? This record will be hidden from the directory.`)) {
+        return;
+    }
+
+    const token = document.getElementById("RequestVerificationToken")?.value;
+
+    const formData = new FormData();
+    formData.append("userId", userId);
+
+    try {
+        const response = await fetch('/Admin/DeleteUser', {
+            method: 'POST',
+            headers: {
+                'RequestVerificationToken': token
+            },
+            body: formData
+        });
+
+        const result = await response.json();
+
+        if (response.ok && result.success) {
+            alert(result.message);
+            window.location.reload();
+        } else {
+            alert("Error: " + (result.message || "Failed to delete employee."));
+        }
+    } catch (error) {
+        alert("An error occurred while deleting the employee.");
+    }
+}
+async function restoreUser(userId, userName) {
+    if (!confirm(`Are you sure you want to restore "${userName}" back to Active employees?`)) {
+        return;
+    }
+
+    const token = document.getElementById("RequestVerificationToken")?.value;
+    const formData = new FormData();
+    formData.append("userId", userId);
+
+    try {
+        const response = await fetch('/Admin/RestoreUser', {
+            method: 'POST',
+            headers: { 'RequestVerificationToken': token },
+            body: formData
+        });
+
+        const result = await response.json();
+        if (response.ok && result.success) {
+            alert(result.message);
+            window.location.reload();
+        } else {
+            alert("Error: " + (result.message || "Failed to restore employee."));
+        }
+    } catch (error) {
+        alert("An error occurred while restoring the employee.");
+    }
+}
+/**
  * Employee Filter, Reset, Export Management
  */
 document.addEventListener("DOMContentLoaded", function () {
-    const $ = id => document.getElementById(id);  
+    const $ = id => document.getElementById(id);
     const filterBtn = document.querySelector(".filter-btn");
     if (filterBtn) {
         filterBtn.addEventListener("click", function (e) {
@@ -59,7 +122,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!window.location.pathname.includes('/Admin/EmployeeDirectory')) {
                 return;
             }
-            window.location.href = '/Admin/EmployeeDirectory?status=Active&department=All&page=1';
+            window.location.href = `/Admin/EmployeeDirectory?status=Active&department=All&page=1`;
         });
     }
 
@@ -67,7 +130,7 @@ document.addEventListener("DOMContentLoaded", function () {
     $("exportExcelBtn")?.addEventListener("click", () => {
         const status = $("statusSelect")?.value || "Active";
         const dept = $("deptSelect")?.value || "All";
-        window.location.href = `/Employee/ExportEmployeeToExcel?status=${status}&department=${dept}`;
+        window.location.href = `/Employee/ExportEmployeeToExcel?status=${encodeURIComponent(status)}&department=${encodeURIComponent(dept)}`;
     });
 });
 
@@ -113,10 +176,7 @@ async function handleExcelImport(event) {
 
         const errorType = response.headers.get("X-Import-Error-Type");
         if (errorType === "InvalidFormat") {
-            const wantTemplate = confirm("Invalid Template format. Do you want to download the correct template?");
-            if (wantTemplate) {
-                window.location.href = '/Employee/DownloadTemplate';
-            }
+            alert("Invalid Template format.");
         } else {
             alert("Import finished with errors. Error report has been downloaded.");
         }
@@ -125,7 +185,7 @@ async function handleExcelImport(event) {
         alert(result.message);
         if (result.success) location.reload();
     }
-    
+
 }
 
 /**
@@ -353,18 +413,48 @@ function loadRegistrationOptions() {
     fetch(`/Admin/GetRegistrationData?roleId=${roleId}`)
         .then(response => response.json())
         .then(data => {
-
             const posSelect = document.getElementById("regPosition");
-            posSelect.innerHTML = '<option value="" disabled selected>Select Position</option>';
-            data.positions.forEach(pos => {
-                posSelect.innerHTML += `<option value="${pos}">${pos}</option>`;
-            });
-
             const deptSelect = document.getElementById("regDeptId");
-            deptSelect.innerHTML = '<option value="" disabled selected>Select Department</option>';
-            data.departments.forEach(dept => {
-                deptSelect.innerHTML += `<option value="${dept.id}">${dept.name}</option>`;
-            });
+
+            posSelect.innerHTML = '';
+            deptSelect.innerHTML = '';
+
+            if (roleId === 2) {
+                data.positions.forEach(pos => {
+                    posSelect.innerHTML += `<option value="${pos}">${pos}</option>`;
+                });
+                if (data.positions.length > 0) {
+                    posSelect.value = data.positions[0]; 
+                }
+                data.departments.forEach(dept => {
+                    deptSelect.innerHTML += `<option value="${dept.id}">${dept.name}</option>`;
+                });
+                if (data.departments.length > 0) {
+                    deptSelect.value = data.departments[0].id; 
+                }
+                posSelect.style.pointerEvents = "none";
+                posSelect.style.backgroundColor = "#e9ecef";
+
+                deptSelect.style.pointerEvents = "none";
+                deptSelect.style.backgroundColor = "#e9ecef";
+
+            } else {
+                posSelect.innerHTML = '<option value="" disabled selected>Select Position</option>';
+                data.positions.forEach(pos => {
+                    posSelect.innerHTML += `<option value="${pos}">${pos}</option>`;
+                });
+
+                deptSelect.innerHTML = '<option value="" disabled selected>Select Department</option>';
+                data.departments.forEach(dept => {
+                    deptSelect.innerHTML += `<option value="${dept.id}">${dept.name}</option>`;
+                });
+
+                posSelect.style.pointerEvents = "auto";
+                posSelect.style.backgroundColor = "#ffffff";
+
+                deptSelect.style.pointerEvents = "auto";
+                deptSelect.style.backgroundColor = "#ffffff";
+            }
         });
 }
 
@@ -377,3 +467,47 @@ if (registerToggle) {
         }
     });
 }
+
+document.addEventListener("DOMContentLoaded", function () {
+    const updateButtons = document.querySelectorAll(".js-update-field-btn");
+
+    updateButtons.forEach(button => {
+        const newButton = button.cloneNode(true);
+        button.parentNode.replaceChild(newButton, button);
+        newButton.addEventListener("click", function () {
+            const buttonElement = this;
+            const userId = this.dataset.userid;
+            const fieldType = this.dataset.fieldtype;
+            const actionType = this.dataset.action;
+
+            const url = actionType === 'Approve' ? '/Admin/ApproveProfileUpdate' : '/Admin/RejectFieldUpdate';
+
+            fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `userId=${encodeURIComponent(userId)}&fieldType=${encodeURIComponent(fieldType)}`
+            })
+                .then(response => {
+                    if (response.ok) {
+                        alert(fieldType + ' ' + (actionType === 'Approve' ? 'Approved' : 'Rejected') + ' successfully!');
+
+                        const parentContainer = buttonElement.closest('.d-flex');
+                        if (parentContainer) {
+                            const allButtonsInRow = parentContainer.querySelectorAll('button');
+                            allButtonsInRow.forEach(btn => {
+                                btn.disabled = true;
+                                btn.classList.add('opacity-50', 'cursor-not-allowed');
+                            });
+                        }
+                    } else {
+                        alert('Something went wrong!');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                });
+        });
+    });
+});
