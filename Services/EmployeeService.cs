@@ -1,21 +1,21 @@
-
 using BCrypt.Net;
-using OfficeOpenXml;
 using ClosedXML.Excel;
-using System.Text.RegularExpressions;
 using HRMS.Data;
 using HRMS.Data.Entities;
+using HRMS.Enums;
+using HRMS.Enums.Position;
 using HRMS.Interfaces;
-using HRMS.Models.Employee;
 using HRMS.Models.Admin;
+using HRMS.Models.Employee;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.VisualBasic.FileIO;
+using OfficeOpenXml;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using HRMS.Enums;
-using HRMS.Enums.Position;
-using Microsoft.AspNetCore.Hosting;
 
 namespace HRMS.Services
 {
@@ -47,7 +47,7 @@ namespace HRMS.Services
                 return (false, "Name should not contain special characters or numbers.");
             }
 
-            string nrcPattern = @"^\d{1,2}/[A-Z]{6}\([A-Z]\)\d{6}$";
+            string nrcPattern = @"^\d{1,2}/[A-Z]{6}\([NPC]\)\d{6}$";
             if (!Regex.IsMatch(model.Nrc, nrcPattern))
             {
                 return (false, "Invalid NRC format. Please use the format: 12/MAMANA(N)123456");
@@ -134,11 +134,19 @@ namespace HRMS.Services
 
             if (status == "Active")
             {
-                query = query.Where(u => u.Is_Active == true);
+                query = query.Where(u => u.Is_Active);
             }
             else if (status == "Resigned")
             {
-                query = query.Where(u => u.Is_Active == false);
+                query = query.Where(u => !u.Is_Active && _context.Set<Resignation>().Any(r => r.User_Id == u.User_Id));
+            }
+            else if (status == "Deleted")
+            {
+                query = query.Where(u => !u.Is_Active && !_context.Set<Resignation>().Any(r => r.User_Id == u.User_Id));
+            }
+            else
+            {
+                query = query.Where(u => u.Is_Active || _context.Set<Resignation>().Any(r => r.User_Id == u.User_Id));
             }
 
             return await query
@@ -202,7 +210,7 @@ namespace HRMS.Services
 
             var resignation = await _context.Set<Resignation>()
                 .FirstOrDefaultAsync(r => r.User_Id == userId);
-            
+
             string generatedEmpId = $"EMP{user.User_Id:D3}";
             if (user.Department?.DepartmentName?.Equals("HR", StringComparison.OrdinalIgnoreCase) == true)
             {
@@ -345,6 +353,83 @@ namespace HRMS.Services
             }
         }
 
+        /// <summary>
+        /// Deactivates a user account, removes resignation entries, and cancels pending requests within a transaction.
+        /// Prevents self-deletion.
+        /// </summary>
+        /// <param name="targetUserId">The ID of the user account to delete/deactivate.</param>
+        /// <param name="currentUserId">The ID of the user performing the deletion.</param>
+        /// <returns>A tuple indicating success status and a descriptive message.</returns>
+        public async Task<(bool Success, string Message)> DeleteUserAsync(int targetUserId, int currentUserId)
+        {
+            if (targetUserId == currentUserId)
+            {
+                return (false, "You cannot delete your own account.");
+            }
+
+            using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                var user = await _context.Set<User>().FirstOrDefaultAsync(u => u.User_Id == targetUserId);
+                if (user == null) return (false, "User account not found.");
+
+                user.Is_Active = false;
+                user.updated_at = DateTime.UtcNow;
+                _context.Set<User>().Update(user);
+
+                var existingResign = await _context.Set<Resignation>().FirstOrDefaultAsync(r => r.User_Id == targetUserId);
+                if (existingResign != null)
+                {
+                    _context.Set<Resignation>().Remove(existingResign);
+                }
+
+                var pendingRequests = await _context.ProfileUpdateRequests
+                    .Where(r => r.UserId == targetUserId && r.Status == "Pending")
+                    .ToListAsync();
+
+                foreach (var req in pendingRequests)
+                {
+                    req.Status = "Cancelled";
+                }
+
+                var pendingLeaves = await _context.LeaveRequests
+                    .Where(l => l.User_Id == targetUserId && l.status == "Pending")
+                    .ToListAsync();
+
+                foreach (var leave in pendingLeaves)
+                {
+                    leave.status = "Cancelled";
+                }
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return (true, "Account deleted successfully.");
+            }
+            catch (Exception)
+            {
+                await transaction.RollbackAsync();
+                return (false, "An error occurred while deleting the account.");
+            }
+        }
+
+        /// <summary>
+        /// Reactivates a soft-deleted user account by setting its status back to active.
+        /// </summary>
+        /// <param name="userId">The ID of the user account to restore.</param>
+        /// <returns>True if the user was successfully restored; otherwise, false.</returns>
+        public async Task<bool> RestoreUserAsync(int userId)
+        {
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.User_Id == userId);
+            if (user == null) return false;
+
+            user.Is_Active = true; 
+            user.updated_at = DateTime.UtcNow;
+
+            _context.Users.Update(user);
+            await _context.SaveChangesAsync();
+            return true;
+        }
         #endregion
 
         #region Profile
@@ -520,10 +605,21 @@ namespace HRMS.Services
             var query = _context.Users
                 .Include(u => u.Department)
                 .Where(u => _context.UserAccounts.Any(ua => ua.User_Id == u.User_Id && ua.Role_Id == 3));
-
-            if (isActiveFilter.HasValue)
+            if (status == "Active")
             {
-                query = query.Where(u => u.Is_Active == isActiveFilter.Value);
+                query = query.Where(u => u.Is_Active);
+            }
+            else if (status == "Resigned")
+            {
+                query = query.Where(u => !u.Is_Active && _context.Set<Resignation>().Any(r => r.User_Id == u.User_Id));
+            }
+            else if (status == "Deleted")
+            {
+                query = query.Where(u => !u.Is_Active && !_context.Set<Resignation>().Any(r => r.User_Id == u.User_Id));
+            }
+            else 
+            {
+                query = query.Where(u => u.Is_Active || _context.Set<Resignation>().Any(r => r.User_Id == u.User_Id));
             }
 
             if (!string.IsNullOrEmpty(department) && department != "All")
@@ -569,7 +665,6 @@ namespace HRMS.Services
                 TotalRecords = totalRecords,
                 TotalPages = (int)Math.Ceiling((double)totalRecords / pageSize)
             };
-
         }
 
         /// <summary>
@@ -658,6 +753,12 @@ namespace HRMS.Services
                     int maxAllowedRows = 50;
 
                     string[] expectedHeaders = { "User_Name", "Department_Name", "Gender", "Nrc", "Dob", "Married_Status", "Position", "Hired_Date", "Qualification", "User_Ph_No", "Address", "Email" };
+                    int actualColumnCount = worksheet.Dimension.Columns;
+                    if (actualColumnCount > expectedHeaders.Length)
+                    {
+                        errorRows.Add(new EmployeeImportDtoViewModel { ErrorMessage = "Invalid Template. Extra columns are not allowed." });
+                        return (validList, errorRows);
+                    }
                     for (int i = 0; i < expectedHeaders.Length; i++)
                     {
                         if (worksheet.Cells[1, i + 1].Value?.ToString() != expectedHeaders[i])
@@ -808,7 +909,7 @@ namespace HRMS.Services
             bool importedAtLeastOne = false;
             dtos = dtos.OrderBy(d => d.RowNumber).ToList();
 
-            string nrcPattern = @"^\d{1,2}/[A-Z]{6}\([A-Z]\)\d{6}$";
+            string nrcPattern = @"^\d{1,2}/[A-Z]{6}\([NPC]\)\d{6}$";
             string phonePattern = @"^\d{8,10}$";
 
             foreach (var dto in dtos)
@@ -913,7 +1014,6 @@ namespace HRMS.Services
                     _ = Task.Run(() => _emailService.SendOneTimePasswordAsync(dto.Email, "Your Temporary Password", $"Hello {dto.User_Name}, your temporary password is: {tempPassword}"));
                 }
             }
-
             return (importedAtLeastOne, errorList.OrderBy(e => e.RowNumber).ToList());
         }
 
@@ -953,8 +1053,7 @@ namespace HRMS.Services
         /// <param name="accountId">The ID of the user account whose profile is being updated.</param>
         /// <param name="reviewedByUserId">The ID of the HR manager reviewing the request.</param>
         /// <returns>True if updates were successfully applied.</returns>
-
-        public async Task<bool> ApproveProfileUpdateAsync(int accountId, int reviewedByUserId)
+        public async Task<bool> ApproveProfileUpdateAsync(int accountId, string fieldType, int reviewedByUserId)
         {
             var userAccount = await _context.UserAccounts
                 .Include(ua => ua.User)
@@ -973,21 +1072,31 @@ namespace HRMS.Services
             if (!pendingRequests.Any()) return false;
 
             var latestRequest = pendingRequests.OrderByDescending(r => r.CreatedAt).First();
-            if (!string.IsNullOrEmpty(latestRequest.NewPhoneNumber))
+
+            if ((fieldType == "Phone" || fieldType == "All") && !string.IsNullOrEmpty(latestRequest.NewPhoneNumber))
             {
                 user.User_Ph_No = latestRequest.NewPhoneNumber;
+                latestRequest.NewPhoneNumber = null;
             }
-            if (!string.IsNullOrEmpty(latestRequest.NewAddress))
+
+            if ((fieldType == "Address" || fieldType == "All") && !string.IsNullOrEmpty(latestRequest.NewAddress))
             {
                 user.Address = latestRequest.NewAddress;
+                latestRequest.NewAddress = null;
             }
+
             user.updated_at = DateTime.UtcNow;
-            foreach (var req in pendingRequests)
+
+            if (string.IsNullOrEmpty(latestRequest.NewPhoneNumber) && string.IsNullOrEmpty(latestRequest.NewAddress))
             {
-                req.Status = "Approved";
-                req.ReviewedByUserId = reviewedByUserId;
-                req.ReviewedAt = DateTime.UtcNow;
+                foreach (var req in pendingRequests)
+                {
+                    req.Status = "Approved";
+                    req.ReviewedByUserId = reviewedByUserId;
+                    req.ReviewedAt = DateTime.UtcNow;
+                }
             }
+
             await _auditLogService.AddLogAsync(
                 performedById: reviewedByUserId,
                 entity: user,
@@ -995,6 +1104,48 @@ namespace HRMS.Services
                 action: "Approved Profile Update"
             );
 
+            await _context.SaveChangesAsync();
+            return true;
+        }
+
+        public async Task<bool> RejectFieldUpdateAsync(int userId, string fieldType, int reviewedByUserId)
+        {
+            var userAccount = await _context.UserAccounts
+        .Include(ua => ua.User)
+        .FirstOrDefaultAsync(ua => ua.User_Id == userId || ua.Account_Id == userId);
+
+            if (userAccount?.User == null) return false;
+
+            int targetUserId = userAccount.User.User_Id;
+
+            var pendingRequests = await _context.ProfileUpdateRequests
+        .Where(r => (r.UserId == targetUserId || r.UserId == userId) && r.Status == "Pending")
+        .ToListAsync();
+
+            if (!pendingRequests.Any()) return false;
+
+            var latestRequest = pendingRequests.OrderByDescending(r => r.CreatedAt).First();
+
+            if (fieldType == "Phone")
+            {
+                latestRequest.NewPhoneNumber = null;
+            }
+            else if (fieldType == "Address")
+            {
+                latestRequest.NewAddress = null;
+            }
+            else if (fieldType == "All")
+            {
+                latestRequest.NewPhoneNumber = null;
+                latestRequest.NewAddress = null;
+            }
+            foreach (var req in pendingRequests)
+            {
+                req.Status = "Rejected";
+                req.ReviewedByUserId = reviewedByUserId;
+                req.ReviewedAt = DateTime.UtcNow;
+            }
+            
             await _context.SaveChangesAsync();
             return true;
         }
