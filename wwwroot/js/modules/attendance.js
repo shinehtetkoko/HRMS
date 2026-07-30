@@ -4,6 +4,12 @@
  */
 function toggleLocation() {
 
+    const alreadyCheckedIn = document.getElementById("checkInBtn")?.disabled;
+
+    if (alreadyCheckedIn) {
+        return;
+    }
+
     const workLocationRadio = document.querySelector('input[name="workLocation"]:checked');
     if (!workLocationRadio) return;
 
@@ -11,11 +17,27 @@ function toggleLocation() {
     const checkInMode = document.getElementById("checkInMode");
     const attachment = document.getElementById("attachmentSection");
     const location = document.getElementById("locationSection");
+    const preview = document.getElementById("previewImage");
+    const fileName = document.getElementById("fileNameSpan");
+    const fileInput = document.getElementById("fileInput");
 
     if (selected === "office") {
         if (checkInMode) checkInMode.value = "Standard";
         if (attachment) attachment.classList.add("d-none");
         if (location) location.classList.add("d-none");
+
+        if (preview) {
+            preview.src = "";
+            preview.classList.add("d-none");
+        }
+
+        if (fileName) {
+            fileName.textContent = "No image chosen";
+        }
+
+        if (fileInput) {
+            fileInput.value = "";
+        }
     } else {
         if (checkInMode) checkInMode.value = "Remote";
         if (attachment) attachment.classList.remove("d-none");
@@ -158,13 +180,71 @@ function validateCheckOut() {
  * Initializes the page events and setups layout triggers.
  */
 document.addEventListener("DOMContentLoaded", function () {
-    toggleLocation();
+    const checkInBtn = document.getElementById("checkInBtn");
+
+    if (checkInBtn && !checkInBtn.disabled) {
+        toggleLocation();
+    }
 
     const checkForm = document.getElementById("checkForm");
     if (checkForm) {
         checkForm.addEventListener("submit", function (e) {
             e.preventDefault();
             validateCheckIn();
+        });
+    }
+
+    const fileInput = document.getElementById("fileInput");
+
+    if (fileInput) {
+        fileInput.addEventListener("change", function () {
+
+            const file = this.files[0];
+            const preview = document.getElementById("previewImage");
+            const fileName = document.getElementById("fileNameSpan");
+
+            if (file) {
+                const imageUrl = URL.createObjectURL(file);
+
+                preview.src = imageUrl;
+                preview.classList.remove("d-none");
+                fileName.textContent = file.name;
+
+                preview.onload = function () {
+                    URL.revokeObjectURL(imageUrl);
+                };
+            } else {
+                fileName.textContent = "No image chosen";
+                preview.src = "";
+                preview.classList.add("d-none");
+            }
+        });
+    }
+
+    const modal = document.getElementById('attendanceModal');
+
+    if (modal) {
+        modal.addEventListener('show.bs.modal', function (event) {
+
+            const button = event.relatedTarget;
+
+            document.getElementById('modalWorkLocation').innerText = button.getAttribute('data-worklocation') || "-";
+            document.getElementById('modalCheckInMode').innerText = button.getAttribute('data-checkinmode') || "-";
+            document.getElementById('modalLocationDetail').innerText = button.getAttribute('data-location') || "-";
+
+            const attachment = button.getAttribute('data-attachment');
+            const image = document.getElementById('modalImage');
+            const area = document.getElementById('attachmentArea');
+
+            if (attachment && attachment !== "") {
+                image.src = attachment;
+                area.style.display = "block";
+            }
+            else {
+                image.src = "";
+                area.style.display = "none";
+            }
+
         });
     }
 });

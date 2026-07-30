@@ -15,5 +15,8 @@ namespace HRMS.Models.Attendance
         public string? LocationDetails { get; set; }
 
         public IFormFile? Attachment { get; set; }
+        public string? AttachmentPath { get; set; }
+        public bool IsAlreadyCheckedIn { get; set; }
+        public bool IsAlreadyCheckedOut { get; set; }
     }
 }
