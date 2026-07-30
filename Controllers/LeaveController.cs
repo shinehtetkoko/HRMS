@@ -116,7 +116,34 @@ namespace HRMS.Controllers
             }
             string leaveName = leaveType.Leave_Name.Trim().ToLower();
             string method = (leaveName == "medical" || leaveName == "maternity" || leaveName == "paternity") ? "Calendar" : "Working";
+
+
+
             model.TotalDays = await _leaveService.CalculateLeaveDaysAsync(startDate, endDate, method, startDate.Year);
+
+
+
+            if (method == "Working" && model.TotalDays <= 0)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Selected date range contains only weekends or company holidays. No leave request is needed."
+                });
+            }
+            if (method == "Calendar")
+            {
+                int workingDaysCount = await _leaveService.CalculateLeaveDaysAsync(startDate, endDate, "Working", startDate.Year);
+                if (workingDaysCount <= 0)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "Selected date range contains only weekends or company holidays. No leave request is needed."
+                    });
+                }
+            }
+
             var balance = await _context.LeaveBalances.Include(b => b.LeaveType).Where(b => b.User_Id == uId && b.Leave_Type_Id == model.LeaveTypeId).OrderByDescending(b => b.Year).FirstOrDefaultAsync();
             if (balance == null)
             {
@@ -218,8 +245,6 @@ namespace HRMS.Controllers
                     return Json(new { success = false, message = $"Leave is only allowed between {cycleStartDate:yyyy-MM-dd} and {cycleEndDate.AddDays(-1):yyyy-MM-dd}." });
                 }
             }
-
-            // Check if the user already has a pending leave request for the target Leave Type (excluding the current request being updated)
             var existingLeaveTypeRequest = await _context.LeaveRequests.AnyAsync(r =>
                 r.User_Id == uId &&
                 r.Leave_Request_Id != model.LeaveRequestId &&
@@ -258,6 +283,29 @@ namespace HRMS.Controllers
                     var leaveType = await _context.LeaveTypes.FindAsync(model.LeaveTypeId);
                     string method = (leaveType.Leave_Name.Trim().ToLower() == "medical" || leaveType.Leave_Name.Trim().ToLower() == "maternity" || leaveType.Leave_Name.Trim().ToLower() == "paternity") ? "Calendar" : "Working";
                     model.TotalDays = await _leaveService.CalculateLeaveDaysAsync(startDate, endDate, method, startDate.Year);
+                    if (method == "Working" && model.TotalDays <= 0)
+                    {
+                        return Json(new
+                        {
+                            success = false,
+                            message = "Selected date range contains only weekends or company holidays. No leave request is needed."
+                        });
+                    }
+                    if (method == "Calendar")
+                    {
+                        int workingDaysCount = await _leaveService.CalculateLeaveDaysAsync(startDate, endDate, "Working", startDate.Year);
+
+                        if (workingDaysCount <= 0)
+                        {
+                            return Json(new
+                            {
+                                success = false,
+                                message = "Selected date range contains only weekends or company holidays. No leave request is needed."
+                            });
+                        }
+                    }
+
+
                     var oldBalance = await _context.LeaveBalances.Where(b => b.User_Id == request.User_Id && b.Leave_Type_Id == request.Leave_Type_Id).OrderByDescending(b => b.Year).FirstOrDefaultAsync();
                     if (oldBalance != null)
                     {
