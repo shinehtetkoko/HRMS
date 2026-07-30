@@ -56,10 +56,27 @@ namespace HRMS.Controllers
             bool isAlreadyCheckedIn = todayAttendance != null;
             bool isAlreadyCheckedOut = todayAttendance != null && todayAttendance.Check_Out != null;
 
-            ViewBag.IsAlreadyCheckedIn = isAlreadyCheckedIn;
-            ViewBag.IsAlreadyCheckedOut = isAlreadyCheckedOut;
+            var model = new DailyCheckInViewModel
+            {
+                IsAlreadyCheckedIn = isAlreadyCheckedIn,
+                IsAlreadyCheckedOut = isAlreadyCheckedOut
+            };
 
-            return View();
+            if (todayAttendance != null)
+            {
+                model.IsAlreadyCheckedIn = true;
+                model.IsAlreadyCheckedOut = todayAttendance.Check_Out != null;
+
+                if (todayAttendance.Check_Out == null)
+                {
+                    model.WorkLocation = todayAttendance.Work_Location;
+                    model.CheckInMode = todayAttendance.Check_In_Mode;
+                    model.LocationDetails = todayAttendance.Location_Detail;
+                    model.AttachmentPath = todayAttendance.Attachment;
+                }
+            }
+
+            return View(model);
         }
 
         /// <summary>

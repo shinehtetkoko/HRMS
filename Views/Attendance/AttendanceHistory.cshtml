@@ -68,6 +68,7 @@
                         <th class="fw-bold text-dark py-3  text-nowrap">Check out</th>
                         <th class="fw-bold text-dark py-3  text-nowrap">Status</th>
                         <th class="fw-bold text-dark py-3  text-nowrap">Total Work Hours</th>
+                        <th class="fw-bold text-dark py-3  text-nowrap">Action</th>
                     </tr>
                 </thead>
                 <tbody class="custom-table-tbody">
@@ -80,8 +81,8 @@
                                 <td class="py-3 ">@(item.User?.User_Name ?? "-")</td>
                                 <td class="py-3 ">@(item.User?.Department?.DepartmentName ?? "-")</td>
                                 <td class="py-3 ">@item.Attendance_Date.ToString("dd MMM yyyy")</td>
-                                <td class="py-3 ">@item.Check_In.ToLocalTime().ToString("hh:mm tt")</td>
-                                <td class="py-3 ">@(item.Check_Out.HasValue ? item.Check_Out.Value.ToLocalTime().ToString("hh:mm tt") : "-")</td>
+                                <td class="py-3 ">@item.Check_In.ToString("hh:mm tt")</td>
+                                <td class="py-3 ">@(item.Check_Out.HasValue ? item.Check_Out.Value.ToString("hh:mm tt") : "-")</td>
 
                                 <td class="py-3">
                                     @if (item.Attendance_Status == "Present")
@@ -109,6 +110,26 @@
                                         <span>00h 00m</span>
                                     }
                                 </td>
+
+                                <td class="py-3 text-center">
+                                    @if ((item.Check_In_Mode ?? "").Trim().Equals("Remote", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        <button class="btn btn-link text-decoration-none p-0 fs-13 shadow-none text-primary"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#attendanceModal"
+                                            data-worklocation="@item.Work_Location"
+                                            data-checkinmode="@item.Check_In_Mode"
+                                            data-location="@item.Location_Detail"
+                                            data-attachment="@item.Attachment">
+
+                                            View Details
+                                        </button>  
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
                             </tr>
                         }
                     }
@@ -120,8 +141,7 @@
                     }
                 </tbody>
             </table>
-
-
+     
             <div class="table-footer px-4 py-3 d-flex flex-wrap justify-content-between align-items-center border-top">
                 <p class="mb-0 text-secondary">
                     Showing <strong id="lblCurrentPage">0</strong> to <strong id="lblTotalPages">0</strong> of <span id="lblTotalRecords">@(Model?.Attendances?.Count() ?? 0)</span> records
@@ -137,6 +157,51 @@
                 </nav>
             </div>
 
+        </div>
+    </div>
+
+    <div class="modal fade"
+         id="attendanceModal"
+         tabindex="-1"
+         aria-hidden="true">
+
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        Attendance Details
+                    </h5>
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Close">
+                    </button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <strong>Work Location :</strong>
+                        <span id="modalWorkLocation"></span>
+                    </div>
+                    <div class="mb-3">
+                        <strong>Check-In Mode :</strong>
+                        <span id="modalCheckInMode"></span>
+                    </div>                 
+                    <div id="attachmentArea">
+                        <strong>Attachment / Selfie :</strong>
+                        <hr />
+                        <img id="modalImage"
+                             src=""
+                             alt="Attachment"
+                             class="img-fluid rounded border"
+                             style="max-height:250px;" />
+                    </div>
+                    <div class="mb-3">
+                        <strong>Location Detail :</strong>
+                        <span id="modalLocationDetail"></span>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </div>

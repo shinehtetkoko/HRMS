@@ -22,6 +22,19 @@ namespace HRMS.Services
             _context = context;
         }
 
+        /// <summary>
+        /// Retrieves the current timestamp from the database server.
+        /// </summary>
+        /// <returns>The current database server date and time.</returns>
+        private async Task<DateTime> GetDatabaseTimeAsync()
+        {
+            return await _context.Database
+                .SqlQuery<DateTime>($"""
+            SELECT (NOW() AT TIME ZONE 'Asia/Yangon') AT TIME ZONE 'UTC' AS "Value"
+        """)
+                .SingleAsync();
+        }
+
         #region Attendance Processing Logic
         /// <summary>
         /// Processes the daily check-in operation, handles file upload for selfies, evaluates late criteria, and logs the attendance record.
@@ -37,10 +50,11 @@ namespace HRMS.Services
         {
             try
             {
-                var todayUtc = DateTime.UtcNow.Date;
+                var dbTime = await GetDatabaseTimeAsync();
+                var today = dbTime.Date;
 
                 var alreadyCheckedIn = await _context.Set<Attendance>()
-                    .AnyAsync(a => a.User_Id == userId && a.Attendance_Date == todayUtc);
+                    .AnyAsync(a => a.User_Id == userId && a.Attendance_Date == today);
 
                 if (alreadyCheckedIn)
                 {
@@ -73,25 +87,31 @@ namespace HRMS.Services
                 }
 
                 string attendanceStatus = "Present";
-                var currentLocalTime = DateTime.Now;
-                var lateCutoff = new TimeSpan(8, 15, 0);
-
-                if (currentLocalTime.TimeOfDay > lateCutoff)
+                var company = await _context.Set<Company>().FirstOrDefaultAsync();
+                
+                if (company != null)
                 {
-                    attendanceStatus = "Late";
+                    var officeStart = company.Office_Start_Time;
+                    var lateCutoff = officeStart.Add(TimeSpan.FromMinutes(15));
+                    var dbTimeMyanmar = dbTime.AddHours(6.5);
+
+                    if (dbTimeMyanmar.TimeOfDay > lateCutoff)
+                    {
+                        attendanceStatus = "Late";
+                    }
                 }
 
                 var attendanceLog = new Attendance
                 {
                     User_Id = userId,
-                    Attendance_Date = todayUtc,
-                    Check_In = DateTime.UtcNow,
+                    Attendance_Date = today,
+                    Check_In = dbTime,
                     Attendance_Status = attendanceStatus,
                     Work_Location = workLocation,
                     Check_In_Mode = checkInMode,
                     Location_Detail = locationDetails,
                     Attachment = attachmentPath,
-                    created_at = DateTime.UtcNow
+                    created_at = dbTime
                 };
 
                 _context.Set<Attendance>().Add(attendanceLog);
@@ -114,10 +134,11 @@ namespace HRMS.Services
         {
             try
             {
-                var todayUtc = DateTime.UtcNow.Date;
+                var dbTime = await GetDatabaseTimeAsync();
+                var today = dbTime.Date;
 
                 var attendanceRecord = await _context.Set<Attendance>()
-                    .FirstOrDefaultAsync(a => a.User_Id == userId && a.Attendance_Date == todayUtc);
+                    .FirstOrDefaultAsync(a => a.User_Id == userId && a.Attendance_Date == today);
 
                 if (attendanceRecord == null)
                 {
@@ -129,7 +150,7 @@ namespace HRMS.Services
                     return (false, "You have already checked out for today!");
                 }
 
-                attendanceRecord.Check_Out = DateTime.UtcNow;
+                attendanceRecord.Check_Out = dbTime;
 
                 _context.Set<Attendance>().Update(attendanceRecord);
                 await _context.SaveChangesAsync();
@@ -374,7 +395,7 @@ namespace HRMS.Services
                     var checkIn = item.Check_In.ToString("hh:mm tt");
                     var checkOut = item.Check_Out.HasValue ? item.Check_Out.Value.ToString("hh:mm tt") : "-";
 
-                    var hours = "0h 00m";
+                    var hours = "00h 00m";
                     if (item.total_work_hours.HasValue)
                     {
 

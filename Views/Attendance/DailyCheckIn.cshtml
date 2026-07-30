@@ -17,14 +17,16 @@
         <form id="checkForm" method="post" enctype="multipart/form-data" class="text-sm" onsubmit="event.preventDefault();">
 
             <div class="row align-items-center mb-4">
-                <label class="col-sm-4 fw-semibold mb-2 mb-sm-0" >Work Location:</label>
+                <label class="col-sm-4 fw-semibold mb-2 mb-sm-0">Work Location:</label>
                 <div class="col-sm-8 d-flex align-items-center gap-4 fw-medium">
                     <label class="d-flex align-items-center gap-2">
-                        <input type="radio" name="workLocation" value="office" checked onchange="toggleLocation()" class="form-check-input mt-0">
+                        <input type="radio" name="workLocation" value="office" @(Model.WorkLocation == "office" ? "checked" : "")
+                        @(Model.IsAlreadyCheckedIn ? "disabled" : "") onchange="toggleLocation()" class="form-check-input mt-0">
                         <span>Office</span>
                     </label>
                     <label class="d-flex align-items-center gap-2">
-                        <input type="radio" name="workLocation" value="field" onchange="toggleLocation()" class="form-check-input mt-0">
+                        <input type="radio" name="workLocation" value="field" @(Model.WorkLocation == "field" ? "checked" : "")
+                        @(Model.IsAlreadyCheckedIn ? "disabled" : "") onchange="toggleLocation()" class="form-check-input mt-0">
                         <span>Field</span>
                     </label>
                 </div>
@@ -33,50 +35,82 @@
             <div class="row align-items-center mb-4">
                 <label class="col-sm-4 fw-semibold mb-2 mb-sm-0">Check-in Mode:</label>
                 <div class="col-sm-8 ">
-                    <input type="text" id="checkInMode" value="Standard" readonly
+                    <input type="text" id="checkInMode" value="@Model.CheckInMode" readonly
                            class="form-control py-2 px-3 fw-medium bg-light border border-secondary border-opacity-25">
                 </div>
             </div>
 
-            <div id="attachmentSection" class="row align-items-center mb-4 d-none">
-                <label class="col-sm-4 fw-semibold mb-2 mb-sm-0">Attachment / Selfie:</label>
+            <div id="attachmentSection" class="row align-items-center mb-4 @(Model.IsAlreadyCheckedIn && !Model.IsAlreadyCheckedOut && Model.WorkLocation == "field" ? "" : "d-none")">
+                <label class="col-sm-4 fw-semibold mb-2 mb-sm-0">Attachment / Selfie: <span class="text-danger">*</span></label>
                 <div class="col-sm-8">
                     <div class="input-group border border-secondary border-opacity-25 rounded bg-light overflow-hidden">
-                        <label class="btn btn-white bg-white border-end border-secondary border-opacity-25 text-dark px-2 py-2 mb-0 fw-semibold" id="uploadLabel">
-                            Choose File
-                            <input type="file" id="fileInput" accept=".jpg,.jpeg,.png" class="d-none" onchange="document.getElementById('fileNameSpan').innerText = this.files[0] ? this.files[0].name : 'No file chosen';">
-                        </label>
-                        <span id="fileNameSpan" class="text-muted px-3 py-2 text-truncate">No file chosen</span>
+                        @if (!(ViewBag.IsAlreadyCheckedIn ?? false))
+                        {
+                            <label for="fileInput" id="uploadLabel" class="btn btn-white bg-white border-end border-secondary border-opacity-25 text-dark px-2 py-2 mb-0 fw-semibold">
+                                Choose Image
+                            </label>
+                        }
+                        @if (!(ViewBag.IsAlreadyCheckedIn ?? false))
+                        {
+                            <input type="file" id="fileInput" accept=".jpg,.jpeg,.png" class="d-none" @(Model.IsAlreadyCheckedIn ? "disabled" : "")>
+                        }
+                        <span id="fileNameSpan" class="text-muted px-3 py-2 text-truncate">
+                            @(string.IsNullOrEmpty(Model.AttachmentPath) ? "No image chosen" : System.IO.Path.GetFileName(Model.AttachmentPath))
+                        </span>
                     </div>
-                    <div id="attachment-error" class="text-danger small mt-2 d-none">Selfie required for Field work.</div>
 
-                    <div id="filetype-error" class="text-danger small mt-2 d-none">Use JPG,JPEG or PNG formats only.</div>     
+                    @if (Model.IsAlreadyCheckedIn)
+                    {
+                        <div class="text-muted small mb-2">
+                            Check-in has already been completed. The information below is read-only.
+                        </div>
+                    }
+                    <div class="mt-2">
+                        <img id="previewImage"
+                             src="@Model.AttachmentPath"
+                             class="img-thumbnail @(string.IsNullOrEmpty(Model.AttachmentPath) ? "d-none" : "")"
+                             style="width:120px;height:120px;object-fit:cover;">
+                    </div>
+
+                    @if (!Model.IsAlreadyCheckedIn)
+                    {
+                        <div id="attachment-error" class="text-danger small mt-2 d-none">Selfie required for Field work.</div>
+
+                        <div id="filetype-error" class="text-danger small mt-2 d-none">Use JPG,JPEG or PNG formats only.</div>
+                    }
                 </div>
             </div>
 
-            <div id="locationSection" class="row mb-4 d-none">
-                <label class="col-sm-4 fw-semibold mb-2 mb-sm-2 pt-1">Location Details:</label>
+            <div id="locationSection" class="row mb-4 @(Model.IsAlreadyCheckedIn && !Model.IsAlreadyCheckedOut && Model.WorkLocation == "field" ? "" : "d-none")">
+                <label class="col-sm-4 fw-semibold mb-2 mb-sm-0">Location Details: <span class="text-danger">*</span></label>
                 <div class="col-sm-8">
                     <textarea id="locationDetails" rows="3" placeholder=""
-                              class="form-control bg-white border border-secondary border-opacity-25"></textarea>
-                    <div id="location-error" class="text-danger small mt-2 d-none">Location details required for Field work.</div>    
-                    <div id="location-length-error" class="text-danger small mt-2 d-none">Location details must be 50 characters or less.</div>
+                              class="form-control bg-white border border-secondary border-opacity-25" @(Model.IsAlreadyCheckedIn ? "readonly" : "")>@Model.LocationDetails</textarea>
+
+                    @if (!Model.IsAlreadyCheckedIn)
+                    {
+                        <div id="location-error" class="text-danger small mt-2 d-none">Location details required for Field work.</div>
+                        <div id="location-length-error" class="text-danger small mt-2 d-none">Location details must be 50 characters or less.</div>
+                    }
                 </div>
             </div>
 
             <div class="pt-2 row g-3">
                 <div class="col-6">
-                    <button type="button" id="checkInBtn"   
+                    <button type="button" id="checkInBtn"
                             class="btn w-100 text-white fw-bold py-3 text-uppercase shadow-sm"
-                            @(ViewBag.IsAlreadyCheckedIn ? "disabled" : "") onclick="validateCheckIn()">Check In    
+                        @(Model.IsAlreadyCheckedIn ? "disabled" : "") onclick="validateCheckIn()">
+                        Check In
                     </button>
                 </div>
 
                 <div class="col-6">
                     <button type="button" id="checkOutBtn"
                             class="btn w-100 text-white fw-bold py-3 text-uppercase"
-                            @(!ViewBag.IsAlreadyCheckedIn || ViewBag.IsAlreadyCheckedOut ? "disabled" : "")
-                            onclick="validateCheckOut()">Check Out</button> 
+                        @(!Model.IsAlreadyCheckedIn || Model.IsAlreadyCheckedOut ? "disabled" : "")
+                            onclick="validateCheckOut()">
+                        Check Out
+                    </button>
                 </div>
             </div>
         </form>
