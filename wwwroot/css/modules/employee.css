@@ -67,33 +67,49 @@
 
 .btn-custom-blue {
     font-size: 0.9em;
-    background-color: #eff6ff !important; 
-    border: 1px solid #bfdbfe !important; 
+    background-color: #eff6ff !important;
+    border: 1px solid #bfdbfe !important;
     color: #1d4ed8 !important;
-    border-radius: 0.5rem !important; 
-    transition: all 0.2s ease-in-out !important; 
-}
-
-.btn-custom-blue:hover {
-    background-color: #dbeafe !important; 
-    color: #1d4ed8 !important;
-    border-color: #bfdbfe !important;
-}
-
-.btn-custom-red {
-    font-size: 0.9em;
-    background-color: #fef2f2 !important; 
-    border: 1px solid #fecaca !important; 
-    color: #b91c1c !important; 
     border-radius: 0.5rem !important;
     transition: all 0.2s ease-in-out !important;
 }
 
-.btn-custom-red:hover {
-    background-color: #fee2e2 !important;
-    border-color: #f87171 !important;
-    color: #991b1b !important;
+    .btn-custom-blue:hover {
+        background-color: #dbeafe !important;
+        color: #1d4ed8 !important;
+        border-color: #bfdbfe !important;
+    }
+
+.btn-custom-red {
+    font-size: 0.9em;
+    background-color: #fef2f2 !important;
+    border: 1px solid #fecaca !important;
+    color: #b91c1c !important;
+    border-radius: 0.5rem !important;
+    transition: all 0.2s ease-in-out !important;
 }
+
+    .btn-custom-red:hover {
+        background-color: #fee2e2 !important;
+        border-color: #f87171 !important;
+        color: #991b1b !important;
+    }
+
+.btn-restore {
+    color: #0f766e;
+    font-size: 0.9em;
+    border: 1px solid #0f766e;
+    background-color: #ffffff;
+    padding: 4px 14px;
+    border-radius: 0.5rem !important;
+    cursor: pointer;
+    transition: all 0.2s ease-in-out;
+}
+
+/*.btn-restore:hover {*/
+/*    background-color: #0f766e;*/
+/*    color: #ffffff;*/
+/*}*/
 
 .resign-field {
     background-color: #fef2f2;

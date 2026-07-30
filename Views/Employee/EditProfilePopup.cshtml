@@ -12,6 +12,11 @@
     {
         isHRDirectory = (bool)ViewData["IsHRDirectory"];
     }
+    if (!isHRDirectory && Model != null && !string.IsNullOrEmpty(Model.Emp_Id) && Model.Emp_Id.StartsWith("HR"))
+    {
+        isHRDirectory = true;
+    }
+    bool isResigned = Model?.AccountStatus == "Resigned";
 }
 
 @if (Model != null)
@@ -81,7 +86,7 @@
 
                     <div class="col-12 col-md-6">
                         <label class="form-label fw-bold text-dark mb-1">Position</label>
-                        @if (isHRDirectory || isMyTeam)
+                        @if (isHRDirectory || isMyTeam || isResigned)
                         {
                             <input type="text" readonly value="@Model.Position" class="form-control form-control-sm bg-light text-secondary border-light-subtle py-1.5 style-readonly cursor-not-allowed">
                         }
@@ -103,7 +108,7 @@
 
                     <div class="col-12 col-md-6">
                         <label class="form-label fw-bold text-dark mb-1">Department</label>
-                        @if (isHRDirectory || isMyTeam)
+                        @if (isHRDirectory || isMyTeam || isResigned)
                         {
                             <input type="text" readonly value="@Model.DepartmentName" class="form-control form-control-sm bg-light text-secondary border-light-subtle py-1.5 style-readonly cursor-not-allowed">
                         }
@@ -143,7 +148,7 @@
                         <input type="email" readonly value="@Model.Email" class="form-control form-control-sm bg-light text-secondary border-light-subtle py-1.5 style-readonly cursor-not-allowed">
                     </div>
 
-                    @if (!isHRDirectory && !isMyTeam)
+                    @if (!isHRDirectory && !isMyTeam && !isResigned)
                     {
                         <div class="col-12 my-2 hide-on-mytem">
                             <div class="p-3 bg-light border border-light-subtle rounded-3">
@@ -184,15 +189,27 @@
                         </div>
 
                         <div id="resignFields" class="resign-fields-panel col-12 @(Model.AccountStatus == "Resigned" ? "" : "d-none") my-2 hide-on-myteam">
-                            <div class="p-3 rounded-3 border border-danger-subtle resign-field">
+                            <div class="p-3 rounded-3 @(isResigned ? "bg-light border border-light-subtle" : "border border-danger-subtle") resign-field" style="@(isResigned ? "background-color: #f8f9fa !important; border-color: #e9ecef !important;" : "")">
                                 <div class="row g-3">
                                     <div class="col-12 col-md-6">
-                                        <label class="form-label fw-bold text-danger mb-1">Resign Date <span class="text-danger">*</span></label>
-                                        <input type="date" id="txtResignDate" value="@Model.ResignDateStr" class="form-control form-control-sm bg-white border-secondary-subtle py-1.5">
+                                        <label class="form-label fw-bold @(isResigned ? "text-dark" : "text-danger") text-danger mb-1">
+                                            Resign Date
+                                            @if (!isResigned)
+                                            {
+                                                <span class="text-danger">*</span>
+                                            }
+                                        </label>
+                                        <input type="date" id="txtResignDate" value="@Model.ResignDateStr" readonly="@(isResigned ? "readonly" : null)" class="form-control form-control-sm py-1.5 @(isResigned ? "bg-light text-secondary border-light-subtle style-readonly cursor-not-allowed" : "bg-white border-secondary-subtle")">
                                     </div>
                                     <div class="col-12 col-md-6">
-                                        <label class="form-label fw-bold text-danger mb-1">Reason for Resignation <span class="text-danger">*</span></label>
-                                        <textarea id="txtResignReason" name="txtResignReason" rows="1" placeholder="e.g., Better opportunity, Personal reasons" class="form-control form-control-sm bg-white border-secondary-subtle py-1.5 resize-none"></textarea>
+                                        <label class="form-label fw-bold @(isResigned ? "text-dark" : "text-danger") mb-1">
+                                            Reason for Resignation
+                                            @if (!isResigned)
+                                            {
+                                                <span class="text-danger">*</span>
+                                            }
+                                        </label>
+                                        <textarea id="txtResignReason" name="txtResignReason" rows="1" readonly="@(isResigned ? "readonly" : null)" placeholder="e.g., Better opportunity, Personal reasons" class="form-control form-control-sm py-1.5 resize-none @(isResigned ? "bg-light text-secondary border-light-subtle style-readonly cursor-not-allowed" : "bg-white border-secondary-subtle")">@Model.ResignReason</textarea>
                                     </div>
                                 </div>
                             </div>

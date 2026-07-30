@@ -15,19 +15,21 @@
         <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 px-3 small rounded-3 mb-3"></div>
     }
 
-    <form id="loginForm" method="post">
-
-        @* <div asp-validation-summary="ModelOnly" class="text-danger small mb-3 fw-medium text-center"></div> *@
+    <form id="loginForm" method="post" autocomplete="off">
+        <input type="text" style="display:none;" tabindex="-1" aria-hidden="true" />
+        <input type="password" style="display:none;" tabindex="-1" aria-hidden="true" />
 
         <div class="mb-3">
             <label class="form-label fw-semibold small mb-2">Email Address</label>
-            <input id="email" name="Input.Email" type="email" class="form-control bg-light-subtle text-dark border-secondary-subtle py-2 fs-6 rounded-3" placeholder="you@example.com" required autofocus />
+            <input id="email" name="Input.Email" type="email" class="form-control bg-light-subtle text-dark border-secondary-subtle py-2 fs-6 rounded-3" placeholder="you@example.com" required autofocus readonly
+                   onfocus="this.removeAttribute('readonly');" />
             <span asp-validation-for="Input.Email" class="text-danger small"></span>
         </div>
 
         <div class="mb-3">
             <label class="form-label fw-semibold small mb-2">Password</label>
-            <input id="password" name="Input.Password" type="password" class="form-control bg-light-subtle text-dark border-secondary-subtle py-2 fs-6 rounded-3" required />
+            <input id="password" name="Input.Password" type="password" class="form-control bg-light-subtle text-dark border-secondary-subtle py-2 fs-6 rounded-3" autocomplete="nopassword" autofocus required readonly
+                   onfocus="this.removeAttribute('readonly');" style="background-color: #fff !important;" />
             <span asp-validation-for="Input.Password" class="text-danger small"></span>
         </div>
 

@@ -128,6 +128,50 @@ namespace HRMS.Controllers
         }
 
         /// <summary>
+        /// Deactivates a user account and cancels associated pending requests.
+        /// Prevents an authenticated user from deleting their own account.
+        /// </summary>
+        /// <param name="userId">The ID of the user account to delete.</param>
+        /// <returns>A JSON response indicating success or failure.</returns>
+        [HttpPost]
+        [Route("Admin/DeleteUser")]
+        [Route("Admin/DeleteEmployee")]
+        [Authorize(Roles = "Admin,HR")]
+        public async Task<IActionResult> DeleteUser(int userId)
+        {
+            var currentUserIdClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                    ?? User.FindFirst("User_Id")?.Value;
+            int.TryParse(currentUserIdClaim, out int currentUserId);
+
+            var (success, message) = await _employeeService.DeleteUserAsync(userId, currentUserId);
+            if (success)
+            {
+                return Json(new { success = true, message = "Employee deleted successfully." });
+            }
+
+            return Json(new { success = false, message = "Failed to delete employee." });
+        }
+
+        /// <summary>
+        /// Restores a previously deactivated user account to active status.
+        /// </summary>
+        /// <param name="userId">The ID of the user account to restore.</param>
+        /// <returns>A JSON response indicating success or failure.</returns>
+        [HttpPost]
+        [Route("Admin/RestoreUser")]
+        [Route("Admin/RestoreEmployee")]
+        [Authorize(Roles = "Admin,HR")]
+        public async Task<IActionResult> RestoreUser([FromForm] int userId)
+        {
+            bool success = await _employeeService.RestoreUserAsync(userId);
+            if (success)
+            {
+                return Json(new { success = true, message = "Employee restored successfully." });
+            }
+            return Json(new { success = false, message = "Failed to restore employee." });
+        }
+
+        /// <summary>
         /// Get Filtered list of employees
         /// </summary>
         /// <param name="status">The employment status filter.</param>
@@ -205,9 +249,7 @@ namespace HRMS.Controllers
                 bool isTemplateInvalid = result.Errors.Any(e => e.ErrorMessage.Contains("Invalid Template"));
                 if (isTemplateInvalid)
                 {
-                    Response.Headers.Add("X-Import-Error-Type", "InvalidFormat");
-                    var stream = _employeeService.GenerateErrorExcel(result.Errors);
-                    return File(stream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "ErrorReport.xlsx");
+                    return Json(new { success = false, message = result.Errors.First().ErrorMessage });
                 }
 
                 bool isExceedError = result.Errors.Any(e => e.ErrorMessage.Contains("exceeds the maximum limit"));
@@ -240,8 +282,10 @@ namespace HRMS.Controllers
         /// <param name="userId">The ID of the employee whose profile update is being approved.</param>
         /// <returns>Redirects to the Employee Directory.</returns>
         [HttpPost]
-        [Authorize(Roles = "HR")]
-        public async Task<IActionResult> ApproveProfileUpdate(int userId)
+        [Route("Admin/ApproveProfileUpdate")]
+        [Route("Employee/ApproveProfileUpdate")]
+        [Authorize(Roles = "Admin,HR")]
+        public async Task<IActionResult> ApproveProfileUpdate(int userId, string fieldType)
         {
             var accountIdClaim = User.FindFirst("AccountId")?.Value;
 
@@ -253,9 +297,25 @@ namespace HRMS.Controllers
 
             var success = await _employeeService.ApproveProfileUpdateAsync(
                 userId,
+                fieldType,
                 reviewerAccountId);
-
             return RedirectToAction("EmployeeDirectory");
+        }
+
+        [HttpPost]
+        [Route("Admin/RejectFieldUpdate")]
+        [Route("Employee/RejectFieldUpdate")]
+        [Authorize(Roles = "Admin,HR")]
+        public async Task<IActionResult> RejectFieldUpdate(int userId, string fieldType)
+        {
+            var accountIdClaim = User.FindFirst("AccountId")?.Value;
+            if (string.IsNullOrEmpty(accountIdClaim) || !int.TryParse(accountIdClaim, out int reviewerAccountId))
+            {
+                return RedirectToAction("Login", "Auth");
+            }
+
+            await _employeeService.RejectFieldUpdateAsync(userId, fieldType, reviewerAccountId);
+            return Ok();
         }
         #endregion
 
